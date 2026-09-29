@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "record_kind": "synthetic-template",
+  "task_id": "example-task",
+  "assignment": {
+    "kind": null,
+    "related_task_id": null,
+    "evidence_ref": null
+  },
+  "host": null,
+  "host_version": null,
+  "provider": null,
+  "capability": "known-contract-implementation",
+  "acceptance_contract_ref": null,
+  "acceptance": {
+    "required_checks": [],
+    "optional_improvements": [],
+    "stop_condition": null
+  },
+  "baseline": {
+    "skill_sha256": null,
+    "profile_id": null,
+    "profile_sha256": null,
+    "objective": null
+  },
+  "initial_route": {
+    "caller_model": null,
+    "role": null,
+    "role_sha256": null,
+    "skills": [],
+    "requested_model": null,
+    "requested_effort": null,
+    "reason": null,
+    "comparison": {
+      "alternative_model": null,
+      "alternative_effort": null,
+      "capability_gap": null,
+      "uncovered_acceptance_risk": null,
+      "context_retention_reason": null,
+      "evidence_basis": "unknown",
+      "evidence_refs": []
+    }
+  },
+  "attempts": [
+    {
+      "attempt_id": "example-attempt",
+      "route_decision_ref": "/initial_route",
+      "thread_id": null,
+      "turn_ids": [],
+      "evidence_refs": [],
+      "policy_sha256": null,
+      "role_sha256": null,
+      "requested_model": null,
+      "requested_effort": null,
+      "context_model": null,
+      "context_effort": null,
+      "served_model": null,
+      "identity_evidence_ref": null,
+      "failed_checks": [],
+      "status": "unknown"
+    }
+  ],
+  "parent_correction_and_review_refs": [],
+  "outcome": {
+    "final_status": "unknown",
+    "first_delivery_accepted": null,
+    "first_delivery_evidence_refs": [],
+    "parent_rewrite": null,
+    "model_replacement": null,
+    "rework_cause": null,
+    "optional_improvement_refs": [],
+    "acceptance_evidence_refs": [],
+    "judge": null,
+    "failure_capability": null,
+    "elapsed_ms": null
+  },
+  "completion_usage": {
+    "attribution": "unknown",
+    "evidence_refs": [],
+    "total_tokens": null,
+    "cost": null,
+    "currency": null,
+    "pricing_basis_ref": null,
+    "includes_failed_attempts_and_parent_rework": null
+  },
+  "limitations": ["No measured outcome is included in this template."]
+}

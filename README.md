@@ -1,10 +1,35 @@
-# Codex Subagent Routing
+# Subagent Routing
 
 English | [Simplified Chinese](README.zh-CN.md)
 
-A Codex skill focused on choosing **models and reasoning effort** for subtasks that are already authorized for delegation. It also supports reassessing a route when the task's capability requirements or performance evidence changes.
+A reusable routing skill for **Codex and Claude Code**: select an existing subagent role, relevant task skills, a model and reasoning effort for already-authorized work, then refine routing rules from evaluation evidence when requested. It provides instructions and presets, not a dispatch service or background optimizer.
 
-The entry point is [SKILL.md](skills/codex-subagent-routing/SKILL.md), with [benchmark evidence](skills/codex-subagent-routing/references/benchmark-evidence.md) loaded as needed. Compare candidates by the specific capabilities a task requires, balancing acceptance quality, first-pass reliability, latency, and total completion cost. That cost includes inference, tool loops, context handoffs, failed attempts, parent corrections, and review. Model-call proportions are neither a target nor an optimization metric.
+The entry point is [SKILL.md](skills/codex-subagent-routing/SKILL.md). The installation name remains `codex-subagent-routing` so existing references keep working. Shared routing instructions are separate from [host contracts](skills/codex-subagent-routing/references/host-contracts.md), [model policies](skills/codex-subagent-routing/references/profiles.md), and the [evaluation workflow](skills/codex-subagent-routing/references/evaluation.md). Compare candidates by acceptance quality, first-pass reliability, latency and total completion cost, including failed attempts and parent rework. Model-call proportions are descriptive observations, never an optimization target.
+
+## Route, reuse, evaluate and improve
+
+| Capability | What is included |
+| --- | --- |
+| Reuse predefined agents and skills | Inspect available roles and relevant installed skills; account for model pins, tool availability and skill loading. Optional native role templates are under `assets/agents/`. |
+| Select a routing objective | `balanced` by default in the bundled profile; `cost-sensitive` and `quality-sensitive` change tradeoffs within the same acceptance requirements and allowed model pool. |
+| Configure another model pool | A small TOML policy describes model/effort pairs and caller allowlists. This policy is separate from native agent definitions. |
+| Evaluate and refine | Link usage to acceptance, failures, corrections and completion cost; preserve the baseline, make a scoped candidate change, then check it against retained evidence. |
+
+Ordinary routing does not rewrite the skill. An explicit improvement task can edit its authorized source after analyzing the evidence. Usage alone supports a distribution report; it cannot prove better routing. The included [outcome record](skills/codex-subagent-routing/assets/task-outcome.example.json) is an unmeasured template for supplying the missing task-level evidence, not an automatically populated dataset.
+
+Routing now includes three explicit decisions and records:
+
+- Reassess each new work package before assigning it to a reused worker. Continuing or repairing the same acceptance task does not require a new agent; retain useful context when its benefit justifies the route.
+- For Sol in the Codex personal pool, briefly state the reasonably expected reliability, rework, latency or context benefit for this task. Sol may be chosen initially without a failed Luna trial or proof of a capability gap. Checks can detect errors while repairs remain costly; label unmeasured benefits as judgment.
+- Retain the assignment rationale, first-delivery verdict, final acceptance, rework and attributable usage in the existing task report or a local outcome record. Keep unknown evidence unknown. The read-only collector does not create these judgments or populate the template.
+
+Acceptance is proportionate to the task: separate required checks from optional improvements and stop when the required checks pass. Do not add stricter gates because the worker is Luna, or request repeated repairs for optional wording, style or speculative edge cases. Explicit requirements and concrete correctness risks still matter. Optional polish does not erase first-pass acceptance; required repairs do. If repair attempts stop making progress, diagnose the gap with the caller instead of repeating the same request.
+
+Codex has a configured personal preset and a local usage reader. Claude Code has host guidance and a native role template; its model pool must be configured for the actual provider, and the usage collector does not yet read Claude logs. Neither adapter has been validated here by paid model trials.
+
+## Bundled Codex personal profile
+
+The following limits belong to [codex-personal.toml](skills/codex-subagent-routing/profiles/codex-personal.toml), the compatibility default for Codex. They are not a universal ordering for other providers. The existing [capability comparisons](skills/codex-subagent-routing/references/codex-capabilities.md) and dated [benchmark evidence](skills/codex-subagent-routing/references/benchmark-evidence.md) remain scoped to this preset.
 
 | Example main agent | Allowed worker profiles |
 | --- | --- |
@@ -23,9 +48,11 @@ Prefer representative accepted-task evidence from the same workflow. Treat publi
 
 ## Installation
 
-Use a Codex host that supports local skills. Actual dispatch also requires subagent tools, explicit model and reasoning-effort parameters, and support for the selected combination. If the caller's model or effective settings cannot be established, the skill keeps the task with the caller. No MCP server, plugin runtime, or background service is required.
+Use a host that supports local skills. Actual dispatch also requires subagent tools and a way to establish the selected effective model/effort combination. If the caller's model or effective settings cannot be established, the skill keeps the task with the caller. No MCP server, plugin runtime, or background service is required.
 
-Run one of the following from the repository root to copy the entire `skills/codex-subagent-routing` directory, including `SKILL.md`, `references/`, and `LICENSE`. Following [OpenAI Docs: skill locations](https://learn.chatgpt.com/docs/build-skills), a new installation defaults to the personal directory `~/.agents/skills`. For use in a single project, select that project's `.agents/skills` directory instead.
+Run one of the following from the repository root to copy the entire `skills/codex-subagent-routing` directory, including `SKILL.md`, `references/`, `profiles/`, `assets/`, and `LICENSE`. For Codex, the examples use the personal directory `~/.agents/skills`; a project can use `.agents/skills`. See [OpenAI Docs: skill locations](https://learn.chatgpt.com/docs/build-skills).
+
+For Claude Code, change the destination root in the same commands to `~/.claude/skills` or the project's `.claude/skills`, following [Claude Code: skills](https://code.claude.com/docs/en/skills). Select a configured Claude policy when invoking the skill. Copying this package does not install its optional role templates into either host's agent directory.
 
 Windows PowerShell:
 
@@ -70,9 +97,17 @@ Preserve the file's other instructions. If a nonempty `AGENTS.override.md` exist
 
 ## Usage
 
-Example: `Use $codex-subagent-routing to choose a model and reasoning effort for this already-authorized subtask, with a brief explanation.`
+Codex: `Use $codex-subagent-routing with the codex-personal profile and balanced objective for this already-authorized subtask. Reuse a suitable available role and relevant skills.`
 
-Return a compact decision: `model / effort — capability needed; quality/cost rationale relative to relevant alternatives; acceptance check or uncertainty`. The skill supplies the routing decision; the caller owns dispatch and execution. Planning, DAGs, queues, waiting, cancellation, workspaces, concurrency capacity, and acceptance workflows are outside this skill's scope.
+Claude Code: `/codex-subagent-routing Use the configured policy at <policy-path> for this already-authorized subtask, with the cost-sensitive objective.` Replace the path with your actual policy; an unresolved pool is reported rather than guessed.
+
+Evaluation: `Use the routing skill to review the usage report and task outcome records in eval/reports. Compare first-pass acceptance, rework and completion cost within comparable tasks. Report evidence gaps and a scoped candidate change; do not apply it yet.`
+
+Improvement: `Use those evaluation results to improve the routing policy in this repository. Preserve the baseline and user limits, apply supported changes, and report policy checks separately from measured task outcomes.`
+
+The route names the host, policy, objective, role, relevant skills, model/effort, capability, rationale and acceptance check. The caller owns dispatch and execution. Queues, waiting, cancellation, workspaces and worker lifecycle remain outside this skill's scope.
+
+For Claude Code, an equivalent project `CLAUDE.md` entry can say: `For already-authorized subagent work, use the codex-subagent-routing skill with the project's configured Claude policy. This instruction does not authorize delegation.` Preserve other instructions and verify loading in a new session.
 
 ## Verification
 
@@ -141,7 +176,7 @@ These sources informed the design comparison. This skill's own constraints gover
 
 ## Boundary examples
 
-These are policy-review cases, not model performance test results.
+These are policy-review cases for the bundled Codex preset, not model performance test results. For other pools, use the selected profile's explicit allowlists and host contract.
 
 | Situation | Expected routing judgment |
 | --- | --- |
@@ -162,6 +197,13 @@ These are policy-review cases, not model performance test results.
 | Astra main; design a concurrent recovery mechanism without comparable local outcome evidence | Identify state-reasoning and causal requirements, compare candidates, and label the mapping as an inference; "architecture/concurrency" does not imply Astra |
 | Similar task budgets; one candidate is stronger on the relevant capability while another has a higher composite score | Prefer relevant capability and acceptance evidence; small differences or results from different harnesses do not establish a reliable advantage |
 | Sol already has the full repair context, with only a few related adjustments and final verification remaining | Retaining context may cost less overall; do not create a handoff merely to switch to Luna |
+| An existing Sol worker finishes diagnosis and is offered a separately accepted documentation or specified-test task | Treat it as a new work package, compare eligible candidates again, and use a new task ID even if retaining the same worker |
+| Sol is proposed only because a task is "complex," without a task-specific expected benefit | Briefly identify the relevant task feature and expected benefit; a reasoned hypothesis is sufficient, without inventing a Luna deficiency or forcing a quota |
+| Checks cover likely errors, but coupled constraints make repair and parent review expensive; no comparable local outcomes exist | Sol is a reasonable initial choice based on the expected reduction in rework; label this judgment as a hypothesis and do not require a Luna trial |
+| Sol is retained for an unresolved hypothesis and repair under the original acceptance contract | Keep one task record, preserve its first-delivery verdict, and record repairs; follow-up count alone does not measure rework |
+| A worker reports success, but no parent acceptance evidence or attributable usage is available | Keep acceptance and completion usage unknown; do not count the report as an accepted outcome |
+| Luna meets the required checks, but the reviewer prefers different wording or an out-of-scope refinement | Accept the delivery and list optional suggestions; no repair or loss of first-pass acceptance solely for that preference |
+| A required regression still fails and equivalent repair requests make no progress | Return the specific gap to the caller for diagnosis or reassignment; do not repeat indefinitely or mark the failure accepted |
 | Recent Sol calls greatly outnumber Luna calls | Do not change the next route because of that ratio or use it as an optimization metric |
 | The request is only "make the whole system work," without a bounded subtask | Return to the caller for a goal and acceptance criteria; choosing Sol cannot supply a missing task definition |
 | Sol parent; the user requests an Astra worker | Report the ceiling conflict; do not launch or silently substitute another model |
@@ -171,15 +213,29 @@ These are policy-review cases, not model performance test results.
 | Luna parent; the host does not support Luna / `max` | Report unavailability and keep the work with the caller; do not substitute Sol or another Luna effort |
 | Failure is caused by authentication or networking | Handle or report the actual blocker; do not promote the model on that basis |
 | Luna's first test fails, with the error isolated to a specific parameter name | Make a focused correction on Luna; one failure does not automatically justify promotion |
+| Luna's first substantive failure exposes a reasoning mismatch or requires the parent to redo substantial analysis | The assigning parent may choose Sol immediately within its ceiling; no extra Luna retry or fixed failure count is required |
 | Astra parent; the user explicitly chooses Sol/high for a simple task | Use Sol / `high` and state the user's choice without inventing a capability or value advantage |
 | Luna routing is requested, but a full-history fork inherits the parent's settings | Use a host-supported mode that permits explicit routing; do not report an inherited route as a Luna route |
 | The host's global worker default is Luna, but the current task suits Sol/medium | Specify Sol / `medium` explicitly and check effective settings; defaults do not replace task-specific judgment |
+
+## Local usage evaluation
+
+The standalone [local evaluator](eval/README.md) separates subagent usage from main-thread usage using the local Codex thread graph and per-response records. It supports date ranges, model/effort and daily summaries, subtree filters, compaction accounting, optional price estimates, and CSV/JSON exports with coverage diagnostics.
+
+```sh
+python eval/subagent_usage.py --timezone +08:00
+python eval/subagent_usage.py --timezone +08:00 --format html --output eval/reports/agents.html
+```
+
+The offline HTML report compares main agents and subagents using adjacent stacked bars on a common scale. Switch between response counts and token usage, and show or merge reasoning-effort levels within each model. HTML includes both roles by default; use `--scope root` in any format to inspect main agents only.
+
+It requires Python 3.10+ and only the standard library at runtime. It makes no network or model calls. The evaluator is repository tooling, outside the installable skill. Its counts describe observed usage; they do not measure acceptance quality or establish a target model ratio. See the evaluator guide for verification commands and evidence limits.
 
 ## Maintenance
 
 This repository is the skill's authoring source. In the maintainer's local `agent-config` repository, the matching package is a distribution snapshot whose manifest `authoring_source` points here. The sync tool copies from that snapshot to the installed directory; it does not automatically read this repository.
 
-After changing the installable package, refresh the complete `agent-config` snapshot, its content-hash directory name, and its manifest entry, then sync only this skill. Compare all files across the source, snapshot, and installation to prevent an old snapshot from overwriting a newer version. The installable package contains `SKILL.md`, `references/benchmark-evidence.md`, and `LICENSE`. This is the maintainer's distribution workflow; other users can follow the copy-based installation above.
+After changing the package, refresh its `agent-config` snapshot and installed copy according to the active manifest version; the legacy content-hash layout also needs its directory name and manifest reference updated. Sync only this skill, preserve other in-progress configuration edits, and do not trigger a whole-repository configuration migration as a side effect. Compare all files across the source, snapshot, and installation to prevent stale overwrites. The package contains `SKILL.md`, `references/`, `profiles/`, `assets/`, and `LICENSE`. Other users can follow the copy-based installation above.
 
 `README.md` is the primary English document, and `README.zh-CN.md` is the Chinese companion. Keep their content aligned when updating the documentation. Neither README is included in the installable package.
 

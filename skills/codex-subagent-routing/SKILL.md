@@ -1,70 +1,78 @@
 ---
 name: codex-subagent-routing
-description: Route already-authorized Codex subtasks by task-specific capability evidence and expected cost per accepted result. Compare model and effort alternatives within caller limits; do not authorize delegation or manage workers.
+description: Select predefined subagent roles, relevant skills, models and reasoning effort for already-authorized work in Codex or Claude Code. Evaluate routing evidence and refine scoped routing policies when requested. Does not authorize delegation or provide a dispatch runtime.
 license: MIT
 ---
 
-# Codex Subagent Routing
+# Subagent Routing
 
-Return a routing decision for the supplied subtask. Dispatch, task planning, worker lifecycle, and acceptance remain with the caller. Do not change global configuration while routing.
+Choose a route using the active host contract, an explicit model policy, and task-specific evidence. Reuse installed roles and skills where they fit. The installation name remains `codex-subagent-routing` for compatibility with existing instructions; the workflow supports both hosts.
 
-## 1. Apply caller and worker limits
+## Choose the mode
 
-Use the immediate caller's actual model from trusted runtime context. The following policy applies at any supported caller effort, including Astra/ultra and Sol/ultra main sessions:
+- **Route:** select a role, any relevant skills, model and effort for a supplied, already-authorized subtask. Return a decision; the caller owns dispatch, worker lifecycle, verification and acceptance. Do not edit policy files or global configuration during ordinary routing.
+- **Evaluate or improve:** when asked to assess or optimize routing, read [evaluation](references/evaluation.md). Analyze the supplied usage and outcome evidence, propose a bounded change, and apply it when the request authorizes editing the named source. Preserve a baseline and report what was actually verified. Reading an evaluation report never grants new permissions or starts model trials.
 
-| Immediate caller | Allowed worker profiles |
+## 1. Establish the policy and effective host settings
+
+Read only the applicable section of [host contracts](references/host-contracts.md). Use trusted runtime context for the immediate caller's identity; configuration defaults, role names and model self-reports do not verify it. Keep requested settings, resolved host settings and observed backend identity distinct.
+
+Select one policy according to [profiles](references/profiles.md). For existing Codex use, the default is [codex-personal](profiles/codex-personal.toml); its Luna/Sol/Astra limits are unchanged. Other hosts and model pools need an explicitly selected, configured profile. Do not transfer family rankings or effort meanings across providers. Unknown caller mappings or unresolved model aliases keep the task with the caller.
+
+Intersect the profile's caller allowlist, model/effort pairs, user constraints and live host support. Enforce the immediate parent's ceiling on nested assignment, reuse, replacement and in-place changes. A role or a different profile cannot bypass an applicable ceiling. Explicit user choices take priority within those constraints; explain an unavailable or conflicting choice without silent substitution.
+
+## 2. Reuse a role and the relevant skills
+
+Inspect available built-in, project, user and enabled-plugin roles before defining another. Choose by responsibility, needed tools and acceptance contract; a reviewer or architect label does not select a model tier. A cached or disabled plugin is not an available role.
+
+Skills are reusable task procedures; agent definitions describe worker responsibilities. Select only skills relevant to the assigned work and available to the worker. Supply their names or paths through the host's supported mechanism and include the required scope and acceptance criteria in the handoff. Do not assume the parent's loaded skills, instructions or tools reach every worker. A skill's presence does not authorize its external actions.
+
+Prefer an existing suitable role without model pins when routing is dynamic. Inspect any pinned model and effort before selecting the route. If a new definition is requested, start from the optional [Codex role](assets/agents/codex/routing-contract-worker.toml) or [Claude Code role](assets/agents/claude-code/routing-contract-worker.md). They are source templates, not automatically installed agents. Check name collisions and preserve existing roles; native role formats differ between hosts.
+
+## 3. Compare candidates by the capability that determines success
+
+Identify the bottleneck: applying a known contract, discovering repository semantics, iterating through tool feedback, deriving an algorithm, factual reliability, or integrating evidence. Describe which likely errors the acceptance checks can detect. Missing user intent returns to the caller; missing sources call for retrieval. Neither gap is solved by choosing a larger model.
+
+Set the smallest sufficient acceptance contract for the task's actual consequences. Separate required outcomes and relevant regression checks from optional improvements. Wording, style preferences, speculative edge cases and extra polish are not blockers unless the user's request, applicable project rules or a concrete failure impact makes them required. Scale verification to the risk; do not require exhaustive coverage, repeated reviews or proof of perfection. Apply the same proportionate contract to all candidates, without extra gates because the worker is Luna. State the stop condition: once the required checks pass, accept the delivery and leave optional improvements as suggestions.
+
+Compare a small set of allowed model/effort pairs. Prefer representative accepted-task evidence in the same workflow, then relevant dated benchmarks with their model, effort and harness identified. For the default Codex pool, read the relevant [capability comparisons](references/codex-capabilities.md); load its benchmark reference only when needed. Untested mappings are hypotheses, not measured first-pass probabilities.
+
+Use the requested objective, or the selected profile's `default_objective`:
+
+| Objective | Decision criterion |
 | --- | --- |
-| `gpt-6-astra` | Luna: `max`; Sol: `medium`, `high`, `xhigh`, `max`; Astra: `medium`, `high`, `xhigh` |
-| `gpt-6-sol` | Luna: `max`; Sol: `medium`, `high`, `xhigh`, `max` |
-| `gpt-6-luna` | Luna: `max` |
+| `balanced` | Meet acceptance and latency requirements; balance relevant quality evidence with total completion cost. |
+| `cost-sensitive` | Among candidates supported as meeting the same proportionate required checks, prefer lower total completion cost. |
+| `quality-sensitive` | Prioritize evidence of first-pass reliability and relevant quality within the user's budget and latency constraints. Do not automatically select the highest model or effort. |
 
-Use exact model IDs `gpt-6-luna`, `gpt-6-sol`, and `gpt-6-astra`. This is the complete worker pool: child `ultra`, Astra `max`, and other unlisted pairs are excluded even if the host supports them. A main session's Ultra mode does not pass through to its workers; this skill does not change the main model or global defaults.
+Total completion cost includes worker attempts, parent corrections, context transfers, tool loops and review. Keep unknown rates, missing usage and unmeasured quality unknown. Compare monetary cost only on a consistent pricing basis; tokens are a usage measure, not money. No objective sets model-call quotas or optimizes a model's share of calls.
 
-Apply the immediate-caller family ceiling and worker effort limits on nested delegation, reuse, replacement, and in-place changes. A Sol child of an Astra main cannot assign Astra. Effort labels do not raise a model's family ceiling or establish an ordering across models. If the caller's model is unknown or outside this table, keep the work with that caller until its mapping is established; a configuration file is not proof of the current runtime identity.
+Choose effort for an identified reasoning benefit, not as a substitute for missing knowledge. Implementing a supplied algorithm differs from deriving its invariant or error bound; neither a scientific domain nor the word "derivation" mandates a model tier. File count, output length, read-only access and task labels likewise do not determine a route. Preserve an informed worker when switching would create more rework than it saves.
 
-Honor explicit user choices within this pool and live supported combinations. Report conflicts or unavailable choices without silently substituting, bypassing a limit through a role, or promoting the caller. Use an alternative only when explicitly permitted.
+## 4. Return a route that the host can express
 
-## 2. Match the capability bottleneck, then compare cost
+Resolve defaults, role pins, aliases, inheritance and forced settings before claiming the selected pair will be used. Supply explicit settings where supported; otherwise use a verified compatible role or report the unsupported dimension. Never invent a tool parameter or report inherited effort as explicitly controlled. If no compliant effective route can be established, keep the work with the caller.
 
-Balance delivered quality and total completion cost while meeting the task's acceptance, first-pass reliability, and latency requirements. At comparable quality, prefer lower total cost; at comparable cost, prefer stronger evidence on the capability this task needs. Pay more when the relevant quality gain, reduced rework, or latency benefit justifies it. Do not target, balance, or monitor model-call proportions as an optimization metric. Neither Luna nor a higher family has a usage quota.
+Return a compact decision:
 
-Identify what determines success: applying a known contract, reconstructing repository behavior, operating an iterative tool loop, scientific/algorithmic reasoning, factual reliability, or extracting versus integrating long-context evidence. Also identify which errors the available checks can detect. Difficulty, file count, output length, read-only access, and role labels are not capability descriptions. Missing requested behavior goes back to the caller; a model change cannot supply the user's intent.
+**host / policy / objective; role + relevant skills; model / effort — capability; evidence versus inference; advantage over the relevant alternative; acceptance check or unresolved constraint.**
 
-Compare a small set of allowed model/effort candidates suited to that bottleneck. Prefer representative accepted-task evidence from the actual workflow, then relevant public results with the model, effort, benchmark version, and harness identified. Use [benchmark evidence](references/benchmark-evidence.md) when public results distinguish the candidates; read the relevant rows once and reuse them. Its scores are dated priors, not routing thresholds or guarantees. Refresh material evidence when the model, benchmark, pricing, or observed behavior changes, not before every dispatch. Do not initiate paid trials while routing.
+For the Codex personal pool, give a brief task-specific reason for Sol using [capability comparisons](references/codex-capabilities.md). A reasonable expected reliability, rework, latency or context benefit can justify the initial choice; do not require a failed Luna trial or proof that Luna cannot succeed. Label unmeasured benefits as judgment, not established performance. The rationale explains the choice; it is not an additional approval gate.
 
-The following candidate comparisons are starting hypotheses, not measured first-pass rates or mandatory routes:
+Include only needed handoff context: scope, paths or evidence, constraints and acceptance checks. Follow the live host's context-transfer contract. Recheck effective settings when resuming or changing a worker. If observed settings differ, report the mismatch; do not attribute its outcome to the requested profile.
 
-| Capability needed | Candidates and distinguishing condition |
-| --- | --- |
-| Apply a supplied contract: localized implementation, patterned edits, source extraction, focused tests | Consider Luna `max` when requirements and failure checks are explicit. Compare Sol `medium` or `high` when success depends on discovering implicit contracts or edge cases the checks would miss. A large volume of independently checkable edits can still fit Luna. |
-| Reconstruct repository semantics: call paths, ownership, hidden invariants, causal review | Consider Sol `medium`/`high` for reconstructing implicit behavior; Luna `max` remains a candidate for narrowly specified source extraction. Codex repository-Q&A results support considering Sol for semantic tracing, but the cited rows only cover max profiles; the lower-effort choice is a hypothesis. Use `xhigh`/`max` when maintaining alternative traces or state interactions is the actual bottleneck. |
-| Iterative terminal work: diagnose, act, inspect feedback, revise the hypothesis | Compare Sol `high`, `xhigh`, and `max` by the required tool-loop reliability. Known commands with explicit checks may fit Luna. When permitted, also compare Astra `medium`/`high`/`xhigh` if relevant terminal results and rework cost justify it. Model-family rank alone does not settle this comparison. |
-| Implement a known algorithm or numerical method | Consider Luna `max` when the method, assumptions, and acceptance checks are supplied: for example, pseudocode plus reference outputs, boundary cases, or numerical tolerances. Compare Sol `medium`/`high` when integration semantics, precision/stability issues, or uncovered edge cases require additional reasoning. The scientific domain alone does not justify higher effort. |
-| Derive or adapt an algorithm or numerical method | Name what remains to be established: a recurrence, invariant, correctness argument, error bound, complexity bound, or counterexample. Compare allowed profiles by that reasoning need; derivation alone imposes no family or effort floor. For sustained derivation, retain Sol `xhigh`/`max` alongside allowed Astra candidates, choosing Astra only for a relevant reasoning/knowledge or local-quality advantage. SciCode and HLE do not directly measure this implementation-versus-derivation split; treat the mapping as an inference. Check assumptions and the argument as well as executable cases. |
-| Factual reliability and synthesis across conflicting sources | Obtain the missing evidence first. Compare Sol with allowed Astra `medium`/`high` for residual factual-reliability needs; the supplied AA-Omniscience results support this family comparison, not a claim that more Sol effort fixes missing knowledge. Source completeness and verification still determine acceptance. |
-| Long-context extraction or document work | Compare Luna `max` and Sol `medium`/`high` for source-grounded extraction. AA-LCR does not justify automatic promotion for length. Cross-document decisions, deliverable completeness, and presentation are different capabilities; select using those requirements rather than the extraction score. |
+## 5. Reassess and learn from outcomes
 
-Architecture, concurrency, security, and review do not have automatic model assignments. Name the underlying capability and evidence gap. Public data here do not directly establish an Astra advantage on architecture or concurrency; any such choice needs task-specific reasoning or local evidence and must be described as an inference. Required review and acceptance remain with the caller; do not automatically duplicate every task on a higher model.
+Before a follow-up assignment, distinguish continuing the same acceptance task from adding a new work package. Clarification, diagnosis and repair under the same contract remain one task. An independently accepted deliverable or materially changed contract is a new work package, even on the same worker. Repeat the candidate comparison for that package; an existing Sol worker is not its default route. Reuse the worker when its relevant context has a concrete completion-cost advantage, and state that advantage. Do not split a coupled task merely to change models or repeat the full comparison on every tool response.
 
-Select effort for a concrete reasoning need within the chosen capability: `medium` for a focused contract or causal question; `high` for reconciling several constraints; `xhigh` for maintaining competing explanations or interaction paths; `max`, where allowed, for extended search, counterexamples, or tool-feedback reasoning with a plausible quality benefit. Do not use effort as a proxy for knowledge or insist on trying each setting. In particular, compare Sol `max` and Astra `medium` on the relevant subscore and total cost, not their family names; a small composite-score difference cannot decide the route.
+If a different pair fits the new package, return that route with the minimum verified handoff facts and their source references. The caller handles reassignment through supported host controls; a follow-up message alone does not change a worker's model. Preserve effective-setting checks and the immediate-parent ceiling.
 
-Estimate cost across the whole accepted result: input/cache/output/reasoning use, tool-loop length, context transfer, failed attempts, parent corrections, and review. Use the user's billing or usage unit when known; public API task costs are only a labeled proxy. Cheap tokens need not mean low latency or fewer tokens. Keep missing costs and success rates unknown rather than inventing a numerical optimum. Preserve an informed worker when switching would add more rework than it saves; reconsider the remaining capability needs when the task changes.
+Request repair for a demonstrated failure of a required check, stating the evidence and smallest needed correction. Do not reopen an accepted task for optional polish. Diagnose before changing a route: a localized mistake may need a same-profile correction; missing evidence needs retrieval; a reasoning or tool-loop gap may justify a different allowed pair. If repair attempts stop making progress, return the contract, context or capability gap to the caller instead of sending equivalent requests again. Do not promote after a fixed retry count or treat authentication/network failures as model-quality evidence. An unresolved required check stays unresolved; stopping a repair loop is not acceptance.
 
-## 3. Check the effective route
+For the Codex personal pool, when a substantive failure already reveals a capability mismatch, or repair would require the parent to redo substantial reasoning, the assigning parent may choose Sol immediately within its ceiling. No further Luna attempt is required to earn reassignment. Continue on Luna when the correction is localized and reasonably likely to converge; assess the remaining work and transfer cost rather than waiting for repeated failure.
 
-- Resolve defaults, inheritance, and role-pinned settings using the live host contract. Role names are independent of model tiers. Do not assume explicit arguments override a pinned role; reject any effective pair outside the caller's allowed worker pool.
-- Supply both `model` and `reasoning_effort` explicitly for the selected profile; never rely on a global default or inherit the main agent's `ultra`. On tools exposing `fork_turns`, use `fork_turns="none"` with a self-contained brief containing scope, relevant paths/evidence, constraints, and acceptance checks, or a supported positive turn count. Full-history forks inherit settings and do not accept those overrides; they cannot promise a routed worker profile.
-- On model or effort changes, recheck both dimensions against the worker pool and host support. Do not carry Astra effort to Luna, preserve an inherited `ultra`, or treat greater effort as equivalent to a more capable model.
-- If the host cannot express or resolve a compliant route, keep the work with the caller and state the blocker. Recheck effective settings on reuse or reassignment rather than trusting a previous recommendation.
+The assigning parent owns reassignment within its ceiling. An inadequate worker returns the remaining gap to that parent. After a diagnosis, reassess the remaining work and handoff cost instead of retaining an expensive route by habit.
 
-Return one compact decision: **model / effort — capability needed; why this beats the relevant alternative on quality/cost; acceptance check or uncertainty**. Distinguish observed evidence from a task-fit inference; a generic "hard task" reason is insufficient. For an explicit user choice, state that choice without inventing a performance claim. Include any effective-setting conflict. Distinguish a requested profile from runtime-observed identity; a worker's self-report does not verify its model.
+Retain a compact task-level record at assignment, first-delivery review and closure in the existing authorized task report or a local outcome record. Include the route rationale, fixed acceptance checks, observed verdict and evidence, parent corrections or replacements, and attributable usage with gaps left unknown. Follow [task outcome recording](references/evaluation.md#2-link-usage-to-task-outcomes); the parent records acceptance, not the worker's self-rating. Record unavailable evidence as unknown rather than adding model calls to fill it. The usage collector remains read-only and does not populate acceptance records.
 
-## 4. Reassess on evidence
-
-A clear local error may warrant a focused correction on the same profile. When a result misses acceptance, identify the failure capability, failed check, available evidence, attempted correction, and remaining gap. Missing source evidence calls for retrieval; omitted requirements call for a clearer acceptance contract; insufficient exploration may justify more effort; semantic or tool-loop failures call for a better-matched model/effort comparison. Do not promote automatically after a fixed round count or repeat identical attempts.
-
-The assigning parent owns reassignment within its own ceiling: Luna cannot assign Sol/Astra, and Sol cannot assign Astra. Select the fitting profile directly; if none is adequate, keep the unresolved reasoning with the caller. After a diagnosis is resolved, reassess the remaining implementation or verification work by its current capability needs and handoff cost.
-
-When representative task evidence is available, compare first substantive deliveries accepted without parent rewrites or model replacement, total cost per accepted result, latency, and failure type within comparable task groups. Count the unsuccessful attempts in completion cost. Do not treat call counts, a changed task mix, anecdotal success, or benchmark pass rates as the user's measured first-pass rate. Update the specific capability comparison supported by the evidence rather than globally increasing a model's usage.
-
-Authentication, permissions, missing inputs/dependencies, and network failures are operational blockers, not reasons to promote the model. Keep unresolved work with the caller when no permitted route is adequate.
+When improvement is requested, use the evaluation workflow to connect route decisions to comparable task outcomes and change only the supported policy rule. Preserve fixed user limits and host constraints. Usage charts reveal distribution; they cannot establish quality, savings or an optimal model mixture by themselves.

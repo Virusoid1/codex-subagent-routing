@@ -1,0 +1,30 @@
+# Routing policy data read by the skill, not a native Codex agent definition.
+schema_version = 1
+id = "codex-personal"
+host = "codex"
+default_objective = "balanced"
+
+[[models]]
+id = "gpt-6-luna"
+efforts = ["max"]
+
+[[models]]
+id = "gpt-6-sol"
+efforts = ["medium", "high", "xhigh", "max"]
+
+[[models]]
+id = "gpt-6-astra"
+efforts = ["medium", "high", "xhigh"]
+
+# The immediate caller's effort does not expand this worker pool.
+[[callers]]
+id = "gpt-6-luna"
+workers = ["gpt-6-luna"]
+
+[[callers]]
+id = "gpt-6-sol"
+workers = ["gpt-6-luna", "gpt-6-sol"]
+
+[[callers]]
+id = "gpt-6-astra"
+workers = ["gpt-6-luna", "gpt-6-sol", "gpt-6-astra"]

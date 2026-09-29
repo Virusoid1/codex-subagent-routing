@@ -1,6 +1,6 @@
 # Capability evidence for routing
 
-Checked 2026-09-27. This is a dated public-evidence snapshot for comparing candidate profiles, not a live leaderboard or a measurement of this user's workflow. Read the rows relevant to the current capability comparison. The worker pool in SKILL.md remains authoritative; a benchmark does not grant permission to use another profile.
+Checked 2026-09-27. This is a dated public-evidence snapshot for the [Codex personal profile](../profiles/codex-personal.toml), not a live leaderboard or a measurement of this user's workflow. Read the rows relevant to the current capability comparison. That profile's worker pool remains authoritative; a benchmark does not grant permission to use another profile or establish a mapping to another provider.
 
 ## Model and effort comparisons
 

@@ -1,0 +1,777 @@
+"""Synthetic local records only; never read the developer's Codex home."""
+
+import hashlib
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from usage_data import collect, make_report, parse_time, read_index, validate_prices
+from subagent_usage import main, parse_zone, render
+
+
+def instant(value):
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+START = instant("2026-09-29T00:00:00+08:00")
+END = instant("2026-09-30T00:00:00+08:00")
+
+
+def event(kind, payload, at="2026-09-29T02:00:00Z"):
+    return {"timestamp": at, "type": kind, "payload": payload}
+
+
+def context(thread="child", turn="turn", model="gpt-6-luna", effort="max", **kw):
+    return event(
+        "turn_context", {"turn_id": turn, "model": model, "effort": effort}, **kw
+    )
+
+
+def response(thread="child", turn="turn", rid="response", tokens=100, **kw):
+    return event(
+        "token_usage_record",
+        {
+            "thread_id": thread,
+            "turn_id": turn,
+            "response_id": rid,
+            "usage": {
+                "input_tokens": tokens,
+                "cached_input_tokens": 60,
+                "cache_write_input_tokens": 0,
+                "output_tokens": 10,
+                "reasoning_output_tokens": 4,
+                "total_tokens": tokens + 10,
+            },
+        },
+        **kw,
+    )
+
+
+@pytest.fixture
+def home(tmp_path):
+    folder = tmp_path / "codex"
+    folder.mkdir()
+    db = sqlite3.connect(folder / "state_5.sqlite")
+    db.executescript("""
+        CREATE TABLE threads (id TEXT PRIMARY KEY, rollout_path TEXT, source TEXT,
+          created_at INTEGER, updated_at INTEGER, created_at_ms INTEGER,
+          updated_at_ms INTEGER, model TEXT);
+        CREATE TABLE thread_spawn_edges (parent_thread_id TEXT, child_thread_id TEXT, status TEXT);
+    """)
+    for name, parent in [("root", None), ("child", "root"), ("nested", "child")]:
+        path = folder / (name + ".jsonl")
+        source = (
+            "vscode"
+            if parent is None
+            else json.dumps(
+                {"subagent": {"thread_spawn": {"parent_thread_id": parent}}}
+            )
+        )
+        created = int(START.timestamp()) + 1
+        db.execute(
+            "INSERT INTO threads VALUES (?,?,?,?,?,?,?,?)",
+            (
+                name,
+                str(path),
+                source,
+                created,
+                int(END.timestamp()) - 1,
+                created * 1000,
+                int(END.timestamp() * 1000) - 1,
+                "wrong-current-model",
+            ),
+        )
+        if parent:
+            db.execute(
+                "INSERT INTO thread_spawn_edges VALUES (?,?,?)",
+                (parent, name, "completed"),
+            )
+        events = [context(thread=name), response(thread=name, rid=name)]
+        path.write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
+    db.commit()
+    db.close()
+    return folder
+
+
+def write(home, name, events):
+    (home / (name + ".jsonl")).write_text(
+        "".join(json.dumps(e) + "\n" for e in events), encoding="utf-8"
+    )
+
+
+def run(home, **kwargs):
+    return collect(home, START, END, as_of=END, **kwargs)
+
+
+def test_nested_agents_and_readonly(home):
+    before = {
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in home.iterdir()
+    }
+    result = make_report(run(home), details=True)
+    assert result["totals"]["responses"] == 2
+    assert result["totals"]["active_threads"] == 2
+    assert result["totals"]["new_threads"] == 2
+    assert result["totals"]["tokens_excluding_cached_input"] == 100
+    assert {r["depth"] for r in result["responses"]} == {1, 2}
+    assert {r["root_thread_id"] for r in result["responses"]} == {"root"}
+    assert before == {
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in home.iterdir()
+    }
+
+
+def test_late_context_and_model_changes(home):
+    write(
+        home,
+        "child",
+        [
+            response(rid="a"),
+            context(),
+            context(
+                turn="next", model="gpt-6-sol", effort="high", at="2026-09-29T03:00:00Z"
+            ),
+            response(turn="next", rid="b", at="2026-09-29T03:00:01Z"),
+        ],
+    )
+    report = make_report(run(home), details=True)
+    assert {r["context_model"] for r in report["responses"]} == {
+        "gpt-6-luna",
+        "gpt-6-sol",
+    }
+    assert report["totals"]["observed_route_changes"] == 1
+    assert "wrong-current-model" not in json.dumps(report)
+
+
+@pytest.mark.parametrize("inherited_turn", ["parent-turn", "own-turn"])
+def test_inherited_context_does_not_set_birth_or_route(home, inherited_turn):
+    created = instant("2026-09-29T02:00:00Z")
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=?,created_at_ms=? WHERE id='child'",
+            (int(created.timestamp()), int(created.timestamp() * 1000)),
+        )
+    write(
+        home,
+        "child",
+        [
+            context(
+                turn=inherited_turn,
+                model="gpt-6-sol",
+                effort="high",
+                at="2026-09-29T01:00:00Z",
+            ),
+            response(turn="own-turn", at="2026-09-29T03:00:00Z"),
+            context(turn="own-turn", at="2026-09-29T03:00:01Z"),
+        ],
+    )
+    report = make_report(run(home), details=True)
+    rows = [r for r in report["by_thread"] if r["thread_id"] == "child"]
+    assert len(rows) == 1
+    assert rows[0]["context_model"] == "gpt-6-luna"
+    assert rows[0]["new_threads"] == 1
+    assert rows[0]["observed_route_changes"] == 0
+    assert rows[0]["responses"] == 1
+    assert report["coverage"]["status"] == "complete_for_indexed_candidates"
+
+
+@pytest.mark.parametrize("has_metadata", [False, True])
+def test_child_context_needs_a_creation_boundary(home, has_metadata):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=NULL,created_at_ms=NULL WHERE id='child'"
+        )
+    events = [
+        context(at="2026-09-29T03:00:00Z"),
+        response(at="2026-09-29T03:00:00Z"),
+    ]
+    if has_metadata:
+        events.insert(
+            0, context(model="gpt-6-sol", effort="high", at="2026-09-29T01:00:00Z")
+        )
+        events.append(
+            event(
+                "session_meta",
+                {
+                    "id": "child",
+                    "timestamp": "2026-09-29T02:00:00Z",
+                    "parent_thread_id": "root",
+                },
+                at="2026-09-29T04:00:00Z",
+            )
+        )
+    write(home, "child", events)
+    report = make_report(run(home), details=True)
+    own = next(r for r in report["responses"] if r["thread_id"] == "child")
+    assert own["context_model"] == ("gpt-6-luna" if has_metadata else "unknown")
+    assert report["coverage"]["status"] == (
+        "complete_for_indexed_candidates" if has_metadata else "partial"
+    )
+
+
+def test_subtree_preserves_global_attribution_diagnostics(home):
+    write(home, "root", [response(thread="root", rid="root")])
+    full = make_report(run(home), scope="all")
+    selected = make_report(run(home, root_thread="child"), scope="all")
+    assert full["coverage"]["logs_read"] == selected["coverage"]["logs_read"] == 3
+    assert selected["diagnostics"] == full["diagnostics"]
+    assert selected["coverage"]["status"] == "partial"
+    assert selected["totals"]["responses"] == 2
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--timezone",
+                "+08:00",
+                "--as-of",
+                END.isoformat(),
+                "--root-thread",
+                "child",
+                "--strict",
+            ]
+        )
+        == 3
+    )
+
+
+def test_subtree_preserves_unrelated_ancestry_diagnostics(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute("DELETE FROM thread_spawn_edges WHERE child_thread_id='nested'")
+        db.execute("UPDATE threads SET source=NULL WHERE id='nested'")
+    full = make_report(run(home), scope="all")
+    selected = make_report(run(home, root_thread="child"), scope="all")
+    assert selected["totals"]["responses"] == 1
+    assert selected["diagnostics"] == full["diagnostics"]
+    assert selected["diagnostics"]["unresolved_ancestry"] == 1
+    assert selected["coverage"]["status"] == "partial"
+
+
+@pytest.mark.parametrize("owner", ["child", "root", 123])
+def test_explicit_context_owner_without_creation_time(home, owner):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=NULL,created_at_ms=NULL WHERE id='child'"
+        )
+    own_context = context()
+    own_context["payload"]["thread_id"] = owner
+    write(home, "child", [own_context, response()])
+    report = make_report(run(home), details=True)
+    own = next(r for r in report["responses"] if r["thread_id"] == "child")
+    assert own["context_model"] == ("gpt-6-luna" if owner == "child" else "unknown")
+    if owner == 123:
+        assert report["diagnostics"]["invalid_contexts"] == 1
+
+
+def source_hashes(home):
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in home.iterdir()}
+
+
+def test_closed_wal_index_does_not_create_source_sidecars(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db:
+        db.execute("PRAGMA journal_mode=WAL")
+    before = source_hashes(home)
+    assert not (home / "state_5.sqlite-wal").exists()
+    assert set(read_index(home)) == {"root", "child", "nested"}
+    assert source_hashes(home) == before
+
+
+def test_live_wal_commits_are_read_without_source_writes(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("PRAGMA wal_autocheckpoint=0")
+        updated = int(END.timestamp()) + 3600
+        db.execute(
+            "UPDATE threads SET updated_at=?,updated_at_ms=? WHERE id='child'",
+            (updated, updated * 1000),
+        )
+        db.commit()
+        assert (home / "state_5.sqlite-wal").stat().st_size > 32
+        before = source_hashes(home)
+        assert read_index(home)["child"].updated.timestamp() == updated
+        assert source_hashes(home) == before
+
+
+def test_deduplicate_and_compaction(home):
+    r = response()
+    write(
+        home,
+        "child",
+        [context(), r, r, event("compacted", {"compaction_response_id": "response"})],
+    )
+    report = make_report(run(home))
+    assert report["totals"]["responses"] == 2
+    assert report["totals"]["compaction_responses"] == 1
+    assert report["diagnostics"]["duplicate_responses"] == 1
+
+
+def test_conflicting_duplicate_is_excluded(home):
+    write(home, "child", [context(), response(), response(tokens=200)])
+    report = make_report(run(home))
+    assert report["totals"]["responses"] == 1
+    assert report["diagnostics"]["conflicting_responses"] == 1
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_date_window_uses_event_time(home):
+    write(
+        home,
+        "child",
+        [
+            context(),
+            response(rid="old", at="2026-09-28T15:59:59Z"),
+            response(rid="start", at="2026-09-28T16:00:00Z"),
+            response(rid="end", at="2026-09-29T16:00:00Z"),
+        ],
+    )
+    report = make_report(run(home), details=True)
+    assert {r["response_id"] for r in report["responses"]} == {"start", "nested"}
+
+
+def test_unknown_context_does_not_use_latest_settings(home):
+    write(home, "child", [response()])
+    report = make_report(run(home), details=True)
+    assert (
+        next(r for r in report["responses"] if r["thread_id"] == "child")[
+            "context_model"
+        ]
+        == "unknown"
+    )
+    assert report["diagnostics"]["unknown_context"] == 1
+
+
+def test_missing_log_and_partial_tail_are_visible(home):
+    (home / "nested.jsonl").unlink()
+    with (home / "child.jsonl").open("ab") as stream:
+        stream.write(b'{"timestamp":')
+    report = make_report(run(home))
+    assert report["diagnostics"]["missing_logs"] == 1
+    assert report["diagnostics"]["partial_lines"] == 1
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_root_and_model_filters(home):
+    assert make_report(run(home), scope="root")["totals"]["responses"] == 1
+    assert make_report(run(home, root_thread="child"))["totals"]["responses"] == 2
+    assert make_report(run(home), models=["gpt-6-sol"])["totals"]["responses"] == 0
+    filtered = make_report(run(home, root_thread="child"), details=True)
+    assert {s["thread_id"] for s in filtered["source_fingerprints"]} == {
+        "child",
+        "nested",
+    }
+
+
+def test_optional_prices_never_turn_missing_prices_into_zero(home):
+    assert make_report(run(home))["totals"]["estimated_cost"] is None
+    report = make_report(
+        run(home), prices={"gpt-6-luna": {"input": 1, "cached_input": 0.1, "output": 2}}
+    )
+    assert report["totals"]["estimated_cost"] == pytest.approx(0.000132)
+    assert report["totals"]["priced_responses"] == 2
+
+
+def test_cli_exports_and_does_not_overwrite(home, tmp_path, capsys):
+    target = tmp_path / "report.json"
+    args = [
+        "--codex-home",
+        str(home),
+        "--date",
+        "2026-09-29",
+        "--timezone",
+        "+08:00",
+        "--as-of",
+        END.isoformat(),
+        "--format",
+        "json",
+        "--output",
+        str(target),
+    ]
+    assert main(args) == 0
+    assert json.loads(target.read_text())["totals"]["responses"] == 2
+    assert main(args) == 2
+    assert "already exists" in capsys.readouterr().err
+    args[-1] = str(home / "export.json")
+    assert main(args) == 2
+    assert not (home / "export.json").exists()
+
+
+def test_strict_mode_and_invalid_cli(home, capsys):
+    (home / "child.jsonl").unlink()
+    assert main(["--codex-home", str(home), "--date", "2026-09-29", "--strict"]) == 3
+    assert (
+        main(["--codex-home", str(home), "--start", "bad", "--end", "2026-09-30"]) == 2
+    )
+
+
+def test_unsupported_schema_fails_explicitly(tmp_path):
+    sqlite3.connect(tmp_path / "state_5.sqlite").close()
+    with pytest.raises(ValueError, match="threads"):
+        run(tmp_path)
+
+
+def test_context_conflict_remains_unknown_without_fake_switch(home):
+    write(
+        home,
+        "child",
+        [context(), context(model="gpt-6-sol", effort="high"), response()],
+    )
+    report = make_report(run(home), details=True)
+    assert (
+        next(r for r in report["responses"] if r["thread_id"] == "child")[
+            "context_model"
+        ]
+        == "unknown"
+    )
+    assert report["totals"]["observed_route_changes"] == 0
+
+
+@pytest.mark.parametrize("parents", [[("nested", "root")], [("other", "child")]])
+def test_cycles_and_conflicting_ancestors_are_not_roots(home, parents):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.executemany(
+            "INSERT INTO thread_spawn_edges VALUES (?,?, 'completed')", parents
+        )
+    report = make_report(run(home), scope="all", details=True)
+    assert report["diagnostics"]["unresolved_ancestry"] >= 1
+    assert any(r["role"] == "unknown" for r in report["responses"])
+
+
+def test_missing_parent_and_metadata_fallback(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute("DROP TABLE thread_spawn_edges")
+        db.execute("DELETE FROM threads WHERE id='root'")
+    report = make_report(run(home), details=True)
+    assert report["totals"]["responses"] == 2
+    assert all(
+        r["role"] == "child" and r["root_thread_id"] is None
+        for r in report["responses"]
+    )
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_session_metadata_restores_missing_index_edges(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute("DELETE FROM thread_spawn_edges")
+        db.execute("UPDATE threads SET source=NULL WHERE id!='root'")
+    write(
+        home,
+        "child",
+        [
+            event("session_meta", {"id": "child", "parent_thread_id": "root"}),
+            context(),
+            response(),
+        ],
+    )
+    report = make_report(run(home, root_thread="child"))
+    assert report["totals"]["responses"] == 1
+
+
+def test_reused_thread_is_not_new_and_daily_groups_are_local(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at_ms=?,created_at=? WHERE id='child'",
+            (int(START.timestamp() - 86400) * 1000, int(START.timestamp() - 86400)),
+        )
+    report = make_report(run(home))
+    assert report["totals"]["active_threads"] == 2
+    assert report["totals"]["new_threads"] == 1
+    assert {r["day"] for r in report["by_day"]} == {"2026-09-29"}
+
+
+def test_scan_all_can_recover_stale_time_index(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute("UPDATE threads SET updated_at_ms=0,updated_at=0 WHERE id='child'")
+    assert make_report(run(home))["totals"]["responses"] == 1
+    assert make_report(run(home, scan_all=True))["totals"]["responses"] == 2
+
+
+def test_invalid_usage_and_foreign_inherited_history_are_excluded(home):
+    invalid = response(rid="invalid")
+    invalid["payload"]["usage"]["input_tokens"] = -1
+    missing = response(rid="")
+    write(
+        home,
+        "child",
+        [context(), invalid, missing, response(thread="root", rid="root"), response()],
+    )
+    report = make_report(run(home))
+    assert report["totals"]["responses"] == 2
+    assert report["diagnostics"]["invalid_usage"] == 1
+    assert report["diagnostics"]["missing_response_ids"] == 1
+    assert report["diagnostics"]["foreign_usage_records"] == 1
+
+
+def test_legacy_only_log_is_not_reported_as_measured_zero(home):
+    for name in ("root", "child", "nested"):
+        write(
+            home,
+            name,
+            [
+                event(
+                    "event_msg",
+                    {
+                        "type": "token_count",
+                        "info": {"total_token_usage": {"total_tokens": 1234}},
+                    },
+                )
+            ],
+        )
+    report = make_report(run(home))
+    assert report["diagnostics"]["usage_records_unavailable"] == 3
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_malformed_records_and_no_prompt_leakage(home):
+    write(
+        home,
+        "child",
+        [
+            context(),
+            response(),
+            event(
+                "response_item",
+                {"type": "message", "content": "PRIVATE_PROMPT_SENTINEL"},
+            ),
+            event("token_usage_record", {}, at="invalid"),
+            event("session_meta", {"id": "wrong"}),
+        ],
+    )
+    with (home / "child.jsonl").open("ab") as stream:
+        stream.write(b"not-json\n[]\n")
+    report = make_report(run(home), details=True)
+    assert "PRIVATE_PROMPT_SENTINEL" not in json.dumps(report)
+    assert "codex" not in json.dumps(report["source_fingerprints"])
+    assert report["diagnostics"]["malformed_lines"] == 1
+    assert report["diagnostics"]["invalid_events"] == 1
+    assert report["diagnostics"]["invalid_timestamps"] == 1
+    assert report["diagnostics"]["session_id_mismatch"] == 1
+
+
+@pytest.mark.parametrize(
+    "prices",
+    [
+        [],
+        {"model": {}},
+        {"model": {"input": -1, "cached_input": 0, "output": 1}},
+        {"model": {"input": float("nan"), "cached_input": 0, "output": 1}},
+    ],
+)
+def test_invalid_prices_are_rejected(prices):
+    with pytest.raises(ValueError):
+        validate_prices(prices)
+
+
+def test_cache_write_and_missing_model_prices_remain_unpriced(home):
+    value = response()
+    value["payload"]["usage"]["cache_write_input_tokens"] = 10
+    write(home, "child", [context(), value])
+    report = make_report(
+        run(home), prices={"gpt-6-luna": {"input": 1, "cached_input": 0, "output": 1}}
+    )
+    assert report["totals"]["estimated_cost"] is None
+    assert report["totals"]["priced_responses"] == 1
+
+
+def test_csv_is_parseable_and_formula_safe(home):
+    import csv
+    import io
+
+    write(home, "child", [context(model="=MALICIOUS()"), response()])
+    text = render(make_report(run(home)), "csv")
+    assert any(
+        r["context_model"] == "'=MALICIOUS()" for r in csv.DictReader(io.StringIO(text))
+    )
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["--date", "2026-09-29", "--start", "2026-09-29"],
+        ["--start", "2026-09-29"],
+        ["--start", "2026-09-30", "--end", "2026-09-29"],
+        ["--details"],
+        ["--timezone", "+99:00"],
+        ["--as-of", "2026-09-29T10:00:00"],
+        ["--timezone", "Invalid/Zone"],
+        ["--root-thread", "nonexistent"],
+    ],
+)
+def test_cli_rejects_ambiguous_arguments(home, arguments):
+    assert main(["--codex-home", str(home), *arguments]) == 2
+
+
+def test_cli_range_csv_and_price_file(home, tmp_path, capsys):
+    price_file = tmp_path / "prices.json"
+    price_file.write_text(
+        json.dumps({"gpt-6-luna": {"input": 1, "cached_input": 0, "output": 1}})
+    )
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--start",
+                "2026-09-29",
+                "--end",
+                "2026-09-30",
+                "--format",
+                "csv",
+                "--prices",
+                str(price_file),
+            ]
+        )
+        == 0
+    )
+    out = capsys.readouterr()
+    assert "Coverage:" in out.err
+    assert "gpt-6-luna" in out.out
+
+
+def test_fixed_timezone_is_dependency_free():
+    assert parse_zone("-05:30").utcoffset(None).total_seconds() == -19800
+    assert parse_zone("+08:00").utcoffset(None).total_seconds() == 28800
+    with pytest.raises(ValueError):
+        parse_time("2026-09-29")
+
+
+def test_mixed_legacy_and_current_threads_report_gap(home):
+    write(
+        home,
+        "child",
+        [
+            event(
+                "event_msg",
+                {
+                    "type": "token_count",
+                    "info": {"total_token_usage": {"total_tokens": 999}},
+                },
+            )
+        ],
+    )
+    report = make_report(run(home))
+    assert report["totals"]["responses"] == 1
+    assert report["diagnostics"]["usage_records_unavailable"] == 1
+
+
+def test_missing_external_source_is_never_created_as_report(home, tmp_path):
+    external_log = tmp_path / "missing.jsonl"
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET rollout_path=? WHERE id='child'", (str(external_log),)
+        )
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--output",
+                str(external_log),
+            ]
+        )
+        == 2
+    )
+    assert not external_log.exists()
+
+
+def html_payload(text):
+    import re
+
+    match = re.search(
+        r'<script id="report-data" type="application/json">(.*?)</script>', text, re.S
+    )
+    assert match
+    return json.loads(match.group(1))
+
+
+def test_role_summary_counts_switched_main_thread_once(home):
+    write(
+        home,
+        "root",
+        [
+            context(model="gpt-6-astra", effort="ultra"),
+            response(thread="root", rid="root-a"),
+            context(turn="two", model="gpt-6-sol", effort="high"),
+            response(thread="root", turn="two", rid="root-b"),
+        ],
+    )
+    report = make_report(run(home), scope="all")
+    root = next(r for r in report["by_role"] if r["role"] == "root")
+    assert root["responses"] == 2
+    assert root["active_threads"] == 1
+    assert root["observed_route_changes"] == 1
+
+
+def test_html_defaults_to_all_roles_and_supports_display_options(home, tmp_path):
+    target = tmp_path / "usage.html"
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--format",
+                "html",
+                "--metric",
+                "tokens",
+                "--show-effort",
+                "--output",
+                str(target),
+            ]
+        )
+        == 0
+    )
+    data = html_payload(target.read_text(encoding="utf-8"))
+    assert data["filters"]["scope"] == "all"
+    assert {r["role"] for r in data["rows"]} == {"root", "child"}
+    assert data["settings"] == {"metric": "tokens", "showEffort": True}
+
+
+def test_html_respects_explicit_scope(home, capsys):
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--format",
+                "html",
+                "--scope",
+                "root",
+            ]
+        )
+        == 0
+    )
+    data = html_payload(capsys.readouterr().out)
+    assert data["filters"]["scope"] == "root"
+    assert {r["role"] for r in data["rows"]} == {"root"}
+
+
+def test_html_escapes_embedded_data_and_omits_ids(home):
+    attack = '</script><script>alert("test")</script>'
+    write(home, "child", [context(model=attack), response()])
+    report = make_report(run(home), scope="all", details=True)
+    report["responses"].append(
+        {"prompt": "PRIVATE_SENTINEL", "thread_id": "PRIVATE_ID"}
+    )
+    text = render(report, "html")
+    assert attack not in text
+    assert "PRIVATE_SENTINEL" not in text and "PRIVATE_ID" not in text
+    assert attack in {r["context_model"] for r in html_payload(text)["rows"]}
+    assert "<script src=" not in text
+
+
+def test_html_rejects_unsafe_integer_precision(home):
+    report = make_report(run(home), scope="all")
+    report["by_model"][0]["responses"] = 2**53
+    with pytest.raises(ValueError, match="safe integer"):
+        render(report, "html")

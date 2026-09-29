@@ -1,10 +1,35 @@
-# Codex Subagent Routing
+# Subagent Routing
 
 [English](README.md) | 简体中文
 
-一个只负责选择 **模型与推理强度** 的 Codex 技能。适用于已经允许委派的子任务，以及任务所需能力或效果证据变化后的路由复核。
+一个支持 **Codex 与 Claude Code** 的通用路由技能：为已经授权的子任务选择现有子代理角色、相关任务技能、模型与推理强度，并在请求优化时根据评估证据修订路由规则。项目提供技能指令与预设，不提供派发服务或后台优化器。
 
-技能入口为 [SKILL.md](skills/codex-subagent-routing/SKILL.md)，按需读取 [能力测评参考](skills/codex-subagent-routing/references/benchmark-evidence.md)。按任务需要的具体能力比较候选模型，在验收质量、一次完成率、时延与总完成成本之间作取舍。总成本包含推理、工具循环、上下文交接、失败重试、父代理修改和复核。调用比例既不作为目标，也不作为优化观察指标。
+技能入口为 [SKILL.md](skills/codex-subagent-routing/SKILL.md)。安装名暂时保留 `codex-subagent-routing`，兼容已有引用。通用指令与[宿主规则](skills/codex-subagent-routing/references/host-contracts.md)、[模型策略](skills/codex-subagent-routing/references/profiles.md)、[评估流程](skills/codex-subagent-routing/references/evaluation.md)分开维护。比较验收质量、一次完成率、时延和包含失败尝试与父代理返工的总完成成本。调用占比可用于描述分布，但不作为优化目标。
+
+## 路由、复用、评估与改进
+
+| 能力 | 已包含的内容 |
+| --- | --- |
+| 复用预定义代理与技能 | 检查可用角色与相关已安装技能，同时考虑模型绑定、工具可用性和技能加载；可选的原生角色模板位于 `assets/agents/`。 |
+| 选择优化目标 | 内置预设默认为 `balanced`；`cost-sensitive` 与 `quality-sensitive` 在相同验收要求和允许模型池内调整取舍。 |
+| 配置其他模型池 | 用小型 TOML 策略文件描述模型与推理强度、直接父代理允许调用的范围；策略文件与宿主原生代理定义分开。 |
+| 评估并修订规则 | 关联用量、验收、失败、修正与完整成本；保留基线，形成局部候选改动，再用保留证据检查。 |
+
+普通路由不会自动改写技能。明确请求改进时，代理可以分析证据并修改获准的源文件。只有用量时只能说明分布，不能证明路由改善。附带的[结果记录模板](skills/codex-subagent-routing/assets/task-outcome.example.json)用于补充任务级证据，不是已经测得或会自动填充的数据。
+
+路由明确增加以下三项判断与记录：
+
+- 每次向已有代理交付新工作包前，重新比较模型。继续或修复同一验收任务不必新建代理；相关上下文的保留收益足以支持原路由时可以继续复用。
+- Codex 个人模型池选择 Sol 时，简短说明本任务合理预期的可靠性、返工、时延或上下文收益。可以初次直接选 Sol，不要求 Luna 先失败，也不必证明能力缺口。检查能发现错误，修复仍可能很贵；未测得的收益标为判断。
+- 在已有任务报告或本地结果记录中保留派发理由、首次交付判断、最终验收、返工和可归属用量。缺失证据保持未知；只读采集器不会生成这些判断或自动填充模板。
+
+验收与任务风险相称：区分必需检查和可选改进，必需检查通过后即停止。不因为执行者是 Luna 就增加更严门槛，也不为可选措辞、风格或假设性的边缘情况反复要求返工。明确要求和具体正确性风险仍需满足。可选润色不抹去首次验收成功，必需修复则计入返工。修复停滞时，由调用方诊断缺口，不重复发送同样的要求。
+
+Codex 已有个人模型预设与本地用量读取器。Claude Code 已有宿主适配说明与原生角色模板，需要按实际供应商配置模型池；当前统计脚本尚不读取 Claude 日志。两端适配均未在本轮进行付费模型试验。
+
+## 内置 Codex 个人预设
+
+以下限制来自 [codex-personal.toml](skills/codex-subagent-routing/profiles/codex-personal.toml)，作为 Codex 的兼容默认值，不是跨供应商的通用等级。[能力比较](skills/codex-subagent-routing/references/codex-capabilities.md)与带日期的[公开测评](skills/codex-subagent-routing/references/benchmark-evidence.md)仍限定于这个预设。
 
 | 主代理示例 | 允许的子代理组合 |
 | --- | --- |
@@ -23,9 +48,11 @@
 
 ## 安装
 
-需要支持本地技能的 Codex。实际派发还要求宿主提供子代理工具、显式模型与推理强度参数，并支持本技能选中的组合；无法确定调用方模型或有效参数时，技能会保留任务在调用方。无需 MCP、插件运行时或常驻服务。
+需要支持本地技能的宿主。实际派发还要求宿主提供子代理工具，并能确定选中的有效模型与强度组合；无法确定调用方模型或有效参数时，技能会保留任务在调用方。无需 MCP、插件运行时或常驻服务。
 
-从本仓库根目录运行下面一种安装方式，完整复制 `skills/codex-subagent-routing`，包括 `SKILL.md`、`references/` 和 `LICENSE`。依据 [OpenAI Docs：技能位置](https://learn.chatgpt.com/docs/build-skills)，新安装默认使用个人目录 `~/.agents/skills`。仅供某个项目使用时，可改为该项目的 `.agents/skills`。
+从本仓库根目录运行下面一种安装方式，完整复制 `skills/codex-subagent-routing`，包括 `SKILL.md`、`references/`、`profiles/`、`assets/` 和 `LICENSE`。Codex 示例使用个人目录 `~/.agents/skills`，项目级可使用 `.agents/skills`，参见 [OpenAI Docs：技能位置](https://learn.chatgpt.com/docs/build-skills)。
+
+Claude Code 使用相同复制步骤，把目标根目录改为 `~/.claude/skills` 或项目的 `.claude/skills`，参见 [Claude Code：技能](https://code.claude.com/docs/en/skills)。调用时选择已配置的 Claude 策略。复制技能包不会把可选角色模板自动安装到任一宿主的 agents 目录。
 
 Windows PowerShell：
 
@@ -70,9 +97,17 @@ mkdir -p "$skill_root" && cp -R ./skills/codex-subagent-routing "$target"
 
 ## 使用
 
-例如：`用 $codex-subagent-routing 为这个已允许委派的子任务选择模型和推理强度，并给出简短理由。`
+Codex：`使用 $codex-subagent-routing，选择 codex-personal 策略与 balanced 目标，为这个已经授权的子任务复用合适角色和相关技能。`
 
-输出为 `model / effort — 所需能力；相对相关候选的效果/成本理由；验收检查或不确定性`，保持简短。技能给出路由决策，调用方负责派发与执行。规划、DAG、队列、等待、取消、工作区、并发容量和验收流程均不属于本技能。
+Claude Code：`/codex-subagent-routing 使用 <policy-path> 中已配置的策略，为这个已授权子任务按 cost-sensitive 目标选择路由。` 将路径替换为实际文件；无法确定模型池时报告问题，不自行猜测。
+
+评估：`使用路由技能，审阅 eval/reports 中的用量和任务结果记录，在可比较任务内分析一次通过率、返工和总完成成本。报告证据缺口与局部候选改动，暂不应用。`
+
+改进：`根据这些 evaluation 结果改进本仓库的路由策略。保留基线和用户限制，应用有证据支持的改动，把规则检查与真实任务效果分开报告。`
+
+路由结果包含宿主、策略、目标、角色、相关技能、模型与强度、所需能力、理由和验收检查。调用方负责派发与执行；队列、等待、取消、工作区与代理生命周期仍不属于本技能。
+
+Claude Code 的项目 `CLAUDE.md` 可加入等价规则：`For already-authorized subagent work, use the codex-subagent-routing skill with the project's configured Claude policy. This instruction does not authorize delegation.` 保留其他规则，并在新会话核对加载。
 
 ## 验证
 
@@ -141,7 +176,7 @@ if ($LASTEXITCODE -ne 0) { throw '技能结构校验失败' }
 
 ## 边界样例
 
-下面是规则审阅用例，不是模型性能测试结果。
+下面是内置 Codex 预设的规则审阅用例，不是模型性能测试结果。其他模型池按所选策略的明确允许范围与对应宿主合同判断。
 
 | 情境 | 预期路由判断 |
 | --- | --- |
@@ -162,6 +197,13 @@ if ($LASTEXITCODE -ne 0) { throw '技能结构校验失败' }
 | Astra 主代理；要求设计并发恢复机制，无同类本地效果证据 | 识别状态推理与因果需求后比较候选，说明映射是推断；“架构/并发”不能直接推出 Astra |
 | 任务预算相近，但相关能力一方较强，综合分另一方更高 | 优先相关能力与验收证据；小分差或跨框架结果不能证明稳定优势 |
 | Sol 已掌握完整修复上下文，只差少量关联调整与最终验证 | 保留上下文的总成本可能更低；不为换用 Luna 制造交接 |
+| 已有 Sol 代理完成诊断，接下来要接收可独立验收的文档或指定测试任务 | 视为新工作包，重新比较允许的候选；即使继续复用代理，也使用新任务 ID |
+| 仅以任务“复杂”为由选择 Sol，没有针对该任务的预期收益 | 简短说明相关任务特征和预期收益，有理由的推断即可；不虚构 Luna 缺陷，也不强制配额 |
+| 检查能覆盖可能的错误，但关联约束使修复与父代理复核代价较高，尚无同类本地结果 | 可根据预期减少返工初次直接选 Sol；标明这是推断，不要求先试 Luna |
+| Sol 继续处理原验收合同下尚未解决的假设与修复 | 保留同一任务记录及首次交付判断，记录后续修复；跟进次数本身不代表返工 |
+| 代理自报成功，但没有父代理验收证据或可归属用量 | 验收和完成用量保持未知，不计为已验收成果 |
+| Luna 已满足必需检查，但评审者偏好另一种措辞或范围外完善 | 验收交付并列出可选建议；不单凭这种偏好要求返工或否定首次验收成功 |
+| 必需回归检查仍失败，重复修复请求没有进展 | 将具体缺口交回调用方诊断或重新分配，不无限重试，也不把失败记为通过 |
 | 近期 Sol 调用远多于 Luna | 不据此改变下一次路由，也不将比例纳入优化观察指标 |
 | 只说“把整个系统做好”，没有子任务边界 | 返回调用方补充目标与验收，不用 Sol 代替缺失的任务定义 |
 | Sol 父代理；用户要求 Astra 子代理 | 报告上限冲突，不启动，也不静默替换 |
@@ -171,15 +213,29 @@ if ($LASTEXITCODE -ne 0) { throw '技能结构校验失败' }
 | Luna 父代理；宿主不支持 Luna / `max` | 报告不可用，保留在调用方，不改用 Sol 或其他 Luna 强度 |
 | 失败来自认证或网络 | 处理或报告实际阻塞，不据此升档 |
 | Luna 第一次测试失败，错误定位到一个明确的参数名 | Luna 定向修正；单次失败不自动升档 |
+| Luna 首次实质性失败已暴露推理能力不匹配，或需要父代理重做大量分析 | 派发方可在直接父代理上限内立即改选 Sol；不要求额外重试 Luna 或累计固定失败次数 |
 | Astra 父代理；用户明确选择 Sol/high 处理简单任务 | Sol / `high`；说明用户选择，不编造能力或性价比优势 |
 | 要求 Luna 路由，却使用会继承父设置的完整历史 fork | 改用宿主支持的可显式路由模式；不能将继承路径报告为 Luna 路由 |
 | 宿主全局子代理默认是 Luna，但本次任务适合 Sol/medium | 显式指定 Sol / `medium` 并核对有效参数；默认值不代替任务判断 |
+
+## 本地用量评估
+
+独立的[本地评估工具](eval/README.zh-CN.md)通过 Codex 本地线程图和逐次响应记录，区分子代理与主代理用量。支持日期范围、模型与推理强度及每日汇总、代理子树筛选、压缩开销、可选价格估算，以及带完整性诊断的 CSV/JSON 导出。
+
+```sh
+python eval/subagent_usage.py --timezone +08:00
+python eval/subagent_usage.py --timezone +08:00 --format html --output eval/reports/agents.html
+```
+
+离线 HTML 报告通过共用纵轴的两根并排堆叠柱，对比主代理与子代理。可切换响应次数、token 用量，并展示或合并同一模型的不同推理强度。HTML 默认包含两类代理；所有格式都可以用 `--scope root` 单独查看主代理。
+
+需要 Python 3.10+，运行时只依赖标准库，不联网、不调用模型。评估工具属于仓库工具，不包含在安装技能中。计数描述观测到的用量，不衡量验收质量，也不设定模型调用配额。验证命令和证据边界见工具说明。
 
 ## 维护
 
 本仓库是该技能的编辑源。本机 `agent-config` 中的同名包是分发快照，其 manifest 的 `authoring_source` 指向这里；同步工具仍只从快照复制到已安装目录，不会自动读取本仓库。
 
-修改安装包后，刷新 `agent-config` 对应包的完整内容、内容哈希目录名与 manifest，再仅同步该技能。检查三处完整目录的字节一致，避免旧快照覆盖新版本。安装包包含 `SKILL.md`、`references/benchmark-evidence.md` 与 `LICENSE`。这是维护者的分发方式，普通使用者按上面的复制步骤安装即可。
+修改安装包后，按当前 manifest 版本刷新 `agent-config` 对应包和已安装副本；旧内容哈希结构还需要更新目录名及 manifest 引用。仅同步该技能，保留其他正在进行的配置修改，不附带触发整个配置仓库迁移。检查三处完整目录的字节一致，避免旧快照覆盖新版本。安装包包含 `SKILL.md`、`references/`、`profiles/`、`assets/` 与 `LICENSE`。这是维护者的分发方式，普通使用者按上面的复制步骤安装即可。
 
 `README.md` 为英文主文档，`README.zh-CN.md` 为中文副文档。修改说明时保持两份内容一致；两份 README 均不进入安装包。
 

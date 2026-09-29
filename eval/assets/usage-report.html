@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Agent usage — main and subagents</title>
+  <style>
+    :root { color-scheme: light; --paper: #f4f2ec; --ink: #242b28; --muted: #59635e; --line: #d7dbd4; --accent: #236d67; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Segoe UI", Arial, sans-serif; line-height: 1.5; }
+    main { max-width: 1120px; margin: 0 auto; padding: 38px 36px 44px; }
+    header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
+    h1 { margin: 0 0 6px; font-size: clamp(28px, 4vw, 38px); font-weight: 640; letter-spacing: -.035em; }
+    p { margin: 0; }
+    .subheading { color: var(--muted); max-width: 640px; font-size: 15px; }
+    .snapshot { text-align: right; font-size: 13px; color: var(--muted); padding-top: 8px; overflow-wrap: anywhere; }
+    .snapshot strong { display: block; color: var(--ink); font-weight: 600; }
+    .status { padding: 11px 16px; border-left: 3px solid var(--accent); background: #e9eeea; font-size: 13px; margin-bottom: 20px; }
+    .status.partial { background: #fff0d2; border-color: #a26b16; }
+    .chart-panel { background: #fff; border: 1px solid var(--line); }
+    .controls { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 18px; padding: 20px 24px; border-bottom: 1px solid var(--line); }
+    .metric-control { display: flex; align-items: center; gap: 12px; }
+    label { font-size: 14px; font-weight: 600; }
+    select, button { font: inherit; color: var(--ink); border: 1px solid #929e96; border-radius: 4px; background: #fff; padding: 8px 12px; }
+    select { max-width: 100%; font-size: 14px; }
+    button { cursor: pointer; font-size: 13px; }
+    button:hover { background: var(--paper); }
+    .toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+    :focus-visible { outline: 3px solid #256fbb; outline-offset: 4px; }
+    .chart-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 20px 24px 0; }
+    h2 { font-size: 17px; font-weight: 600; margin: 0; }
+    #comparison { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+    figure { margin: 0; padding: 0 20px; }
+    #usage-chart { width: 100%; height: 430px; display: block; overflow: visible; }
+    #usage-chart rect.segment { cursor: crosshair; }
+    #usage-chart rect.segment:hover, #usage-chart rect.segment:focus { stroke: #242b28; stroke-width: 2; outline: none; }
+    #legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; padding: 2px 14px 17px; font-size: 13px; }
+    .legend-item, .model-name { display: inline-flex; align-items: center; gap: 8px; }
+    .swatch { display: inline-block; width: 12px; height: 12px; flex: 0 0 12px; border: 1px solid #0002; }
+    #segment-info { background: #f6f7f4; padding: 12px 24px; border-top: 1px solid var(--line); font-size: 14px; min-height: 47px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .chart-note { color: var(--muted); font-size: 12px; margin: 12px 0 24px; }
+    #unclassified { background: #fff0d2; padding: 10px 14px; margin: 14px 0 0; font-size: 14px; }
+    [hidden] { display: none !important; }
+    .breakdown-heading { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin: 0 0 12px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-size: 12px; font-weight: 600; padding: 10px 12px; border-bottom: 1px solid #adb7b0; text-align: right; }
+    td { padding: 10px 12px; border-bottom: 1px solid var(--line); text-align: right; }
+    th:first-child, td:first-child { text-align: left; width: 44%; overflow-wrap: anywhere; }
+    td small { color: var(--muted); margin-left: 9px; white-space: nowrap; }
+    tfoot td { font-weight: 600; border-bottom: 0; }
+    .effort { color: var(--muted); margin-left: 6px; font-size: 12px; }
+    .evidence { margin-top: 25px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 15px; }
+    .evidence summary { cursor: pointer; color: var(--ink); font-weight: 600; }
+    .evidence p { margin-top: 9px; max-width: 920px; }
+    #diagnostics { overflow-wrap: anywhere; }
+    noscript p { padding: 20px; background: #fff0d2; }
+    @media (max-width: 640px) {
+      main { padding: 22px 12px; }
+      header { display: block; margin-bottom: 18px; }
+      .snapshot { text-align: left; margin-top: 10px; }
+      .controls { padding: 16px; gap: 14px; }
+      .metric-control { align-items: flex-start; flex-direction: column; gap: 5px; width: 100%; }
+      .metric-control select { width: 100%; }
+      .chart-heading { padding: 18px 16px 0; }
+      figure { padding: 0 5px; }
+      #segment-info { padding: 12px 16px; }
+      th, td { padding: 10px 5px; font-size: 12px; }
+      td small { display: block; margin: 0; }
+    }
+    @media print { body { background: white; } main { padding: 0; } button { display: none; } .chart-panel { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Main agents &amp; subagents</h1><p class="subheading">See which models do the work, and how usage is divided between main agents and their workers.</p></div>
+    <div class="snapshot"><strong id="date-range"></strong><span id="as-of"></span></div>
+  </header>
+  <div id="coverage" class="status" role="status"></div>
+  <noscript><p>Enable JavaScript to explore this offline report. No network connection is required.</p></noscript>
+  <section class="chart-panel" aria-labelledby="chart-title">
+    <div class="controls">
+      <div class="metric-control"><label for="metric">Measure</label><select id="metric">
+        <option value="responses">Recorded responses</option>
+        <option value="tokens">Tokens (excluding cached input)</option>
+        <option value="total-tokens">Tokens (including cached input)</option>
+      </select></div>
+      <label class="toggle" for="show-effort"><input type="checkbox" id="show-effort">Show reasoning effort</label>
+    </div>
+    <div class="chart-heading"><h2 id="chart-title">Usage by model</h2><p id="comparison" aria-live="polite"></p></div>
+    <figure aria-describedby="chart-caption">
+      <svg id="usage-chart" role="img" aria-labelledby="svg-title svg-description" xmlns="http://www.w3.org/2000/svg"></svg>
+      <figcaption id="legend"></figcaption>
+    </figure>
+    <div id="segment-info" role="status" aria-live="polite">Hover or focus a segment for its exact value and share.</div>
+  </section>
+  <div id="unclassified" role="status" hidden></div>
+  <p id="chart-caption" class="chart-note">Both bars use the same zero-based scale. Segment percentages are within each agent group. Subagents include all descendant depths.</p>
+  <section aria-labelledby="breakdown-title">
+    <div class="breakdown-heading"><h2 id="breakdown-title">Model breakdown</h2><button id="save-svg" type="button">Save chart as SVG</button></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th id="model-column" scope="col">Model</th><th scope="col">Main agents</th><th scope="col">Subagents</th></tr></thead>
+      <tbody id="breakdown"></tbody><tfoot id="breakdown-total"></tfoot>
+    </table></div>
+  </section>
+  <details class="evidence">
+    <summary>Scope and evidence</summary>
+    <p id="scope-note"></p>
+    <p id="compaction-note"></p>
+    <p>Counts represent responses with recorded usage, including linked compaction responses. They do not count unrecorded HTTP retries or prove acceptance quality. Model names come from local runtime contexts; gateway backend identity is unverified.</p>
+    <p>Cached input is already part of input tokens; reasoning tokens are already part of output tokens. Showing reasoning effort changes the chart grouping only.</p>
+    <p id="diagnostics"></p>
+  </details>
+</main>
+<script id="report-data" type="application/json">$report_data</script>
+<script>$chart_script</script>
+</body>
+</html>
