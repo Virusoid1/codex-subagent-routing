@@ -1,46 +1,75 @@
 # Capability evidence for routing
 
-Checked 2026-09-27. This is a dated public-evidence snapshot for the [Codex personal profile](../profiles/codex-personal.toml), not a live leaderboard or a measurement of this user's workflow. Read the rows relevant to the current capability comparison. That profile's worker pool remains authoritative; a benchmark does not grant permission to use another profile or establish a mapping to another provider.
+The [Codex personal profile](../profiles/codex-personal.toml) uses GPT-6.1 Sol as of 2026-09-30. Its exact identifier is `gpt-6.1-sol`; the allowed worker efforts `medium`, `high`, `xhigh` and `max` are supported by the [official model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol), checked on that date. This verifies API configuration support, not availability in every Codex host or performance in the user's workflow.
 
-## Model and effort comparisons
+Performance evidence refreshed on **2026-09-30**. In the current tables, Sol means GPT-6.1 Sol; Luna and Astra mean GPT-6. Values retain the sources' displayed rounding. Retrieval date is not the evaluation date. Keep model-level, Codex-harness and vendor-run results separate. These public results do not measure the user's first-pass acceptance or billing. The profile's allowed pairs and caller ceilings remain authoritative.
+
+## Current model and effort comparisons
 
 Artificial Analysis Intelligence Index v4.3.2. Higher scores are better. The composite is an index, not a success percentage. The cost column is the weighted average API cost per Intelligence Index task, not cost per successful task, a Codex subscription charge, or the user's actual completion cost.
 
-| Profile | Composite | Terminal-Bench 4.0 | SciCode | HLE | AA-Omniscience index | AA-LCR v1.1 | API USD/task | Source |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Luna / max | 37 | 13% | 55% | 39% | 1 | 83% | 0.07 | [Luna](https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gpt-6-astra) |
-| Sol / medium | 40 | 19% | 54% | 41% | 27 | 82% | 0.25 | [Sol medium/high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-high-vs-gpt-6-sol-medium) |
-| Sol / high | 43 | 26% | 55% | 44% | 27 | 84% | 0.37 | [Sol medium/high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-high-vs-gpt-6-sol-medium) |
-| Sol / xhigh | 44 | 30% | 55% | 46% | 27 | 81% | 0.53 | [Sol xhigh/Astra high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-xhigh-vs-gpt-6-astra-high) |
-| Sol / max | 48 | 44% | 58% | 48% | 27 | 84% | 1.06 | [Sol max](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-vs-gpt-6-sol-medium) |
-| Astra / medium | 50 | 49% | 54% | 53% | 42 | 80% | 1.54 | [Astra medium/xhigh](https://artificialanalysis.ai/models/comparisons/gpt-6-astra-medium-vs-gpt-6-astra-xhigh) |
-| Astra / high | 51 | 54% | 55% | 53% | 44 | 80% | 1.73 | [Sol xhigh/Astra high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-xhigh-vs-gpt-6-astra-high) |
-| Astra / xhigh | 52 | 60% | 56% | 55% | 43 | 80% | 2.31 | [Astra medium/xhigh](https://artificialanalysis.ai/models/comparisons/gpt-6-astra-medium-vs-gpt-6-astra-xhigh) |
+| Profile | Composite | Terminal-Bench 4.0 | SciCode* | HLE | GDP.pdf | AA-Omniscience index | AA-LCR v1.1 | API USD/task | Source |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Luna / max | 37 | 13% | 55% | 39% | 20% | 1 | 83% | 0.07 | [Luna/Astra high](https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gpt-6-astra-high) |
+| Sol / medium | 48 | 48% | 53% | 50% | 30% | 40 | 83% | 0.21 | [Sol efforts][sol-efforts] |
+| Sol / high | 50 | 52% | 56% | 51% | 32% | 41 | 82% | 0.32 | [Sol efforts][sol-efforts] |
+| Sol / xhigh | 51 | 54% | 56% | 53% | 32% | 41 | 80% | 0.39 | [Sol efforts][sol-efforts] |
+| Sol / max | 52 | 56% | 54% | 53% | 31% | 42 | 83% | 0.72 | [Sol efforts][sol-efforts] |
+| Astra / medium | 50 | 49% | 54% | 53% | 30% | 42 | 80% | 1.54 | [Astra medium/xhigh](https://artificialanalysis.ai/models/comparisons/gpt-6-astra-medium-vs-gpt-6-astra-xhigh) |
+| Astra / high | 51 | 54% | 55% | 53% | 31% | 44 | 80% | 1.73 | [Luna/Astra high](https://artificialanalysis.ai/models/comparisons/gpt-6-luna-vs-gpt-6-astra-high) |
+| Astra / xhigh | 52 | 60% | 56% | 55% | 32% | 43 | 80% | 2.31 | [Astra medium/xhigh](https://artificialanalysis.ai/models/comparisons/gpt-6-astra-medium-vs-gpt-6-astra-xhigh) |
 
-Terminal-Bench here uses mini-swe-agent, with pass@1 averaged over three attempts per task. SciCode measures scientific coding; HLE combines reasoning and knowledge; AA-LCR tests long-context reasoning. AA-Omniscience penalizes incorrect answers and permits abstention; its index is not accuracy or a hallucination percentage. Small differences without uncertainty estimates do not prove a reliable winner. See [Intelligence Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking).
+[sol-efforts]: https://artificialanalysis.ai/models/comparisons?compare=gpt-6-1-sol%2Cgpt-6-1-sol-medium%2Cgpt-6-1-sol-high%2Cgpt-6-1-sol-xhigh
 
-## Codex-specific coding evidence
+Terminal-Bench here uses mini-swe-agent, with pass@1 averaged over three attempts per task. HLE combines reasoning and knowledge; AA-LCR tests long-context reasoning; GDP.pdf reports all-criteria pass rates for professional document tasks. AA-Omniscience's index rewards correct answers, penalizes errors and permits abstention; it is not accuracy or a hallucination percentage. See [Intelligence Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking).
+
+*SciCode is [under review](https://artificialanalysis.ai/evaluations/scicode) following an audit identifying possible dataset errors. Scores may change after corrections and reruns. Retain the reported values with this qualification; do not use small SciCode differences to select a derivation model. Neither SciCode nor HLE directly separates implementing a supplied algorithm from deriving a new one. Small differences in any benchmark do not establish a reliable winner without relevant uncertainty and task evidence.
+
+## Current Codex-specific coding evidence
 
 Artificial Analysis Coding Agent Index v1.5 uses the Codex harness for these rows. It averages DeepSWE v1.1, Terminal-Bench 4.0, and SWE-Atlas-QnA. Keep these results separate from the model-level table above, including its Terminal-Bench results and cost denominator.
 
-| Profile in Codex | Coding Agent Index | DeepSWE v1.1 | Terminal-Bench 4.0 | SWE-Atlas-QnA | API USD/task |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Luna / max | 41 | 64% | 15% | 44% | 0.18 |
-| Sol / max | 57 | 69% | 43% | 58% | 2.99 |
+| Profile in Codex | Coding Agent Index | DeepSWE v1.1 | Terminal-Bench 4.0 | SWE-Atlas-QnA | API USD/task | Active minutes/task |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Luna / max | 41 | 64% | 15% | 44% | 0.18 | 21.4 |
+| Sol / medium | 61 | 72% | 52% | 61% | 0.70 | 10.9 |
+| Sol / high | 60 | 71% | 50% | 60% | 0.89 | 13.3 |
+| Sol / xhigh | 63 | 73% | 55% | 61% | 1.04 | 15.5 |
+| Sol / max | 60 | 70% | 53% | 58% | 1.55 | 24.4 |
 
-Sources: [Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex), [Coding Agent Index methodology](https://artificialanalysis.ai/methodology/coding-agents-benchmarking). These are task-level benchmark attempts, not individual API calls. The checked sources do not provide a complete same-Codex-harness comparison across the eight allowed worker profiles, nor a measurement of an Ultra main agent routing them.
+Sources: [Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex), [Coding Agent Index methodology](https://artificialanalysis.ai/methodology/coding-agents-benchmarking). Scores aggregate three attempts per task. Active time excludes startup and grading; API cost excludes parent review and subscription billing. The published Astra Codex row uses max, outside the worker pool, so it cannot establish performance for allowed Astra efforts. These are benchmark attempts, not API-call counts or measurements of an Ultra main agent routing workers.
 
-OpenAI separately reports DeepSWE v1.1 at 66.6% for Luna/max and 68.8% for Sol/max. Its research/API setup is not identical to the independent Codex run. Preserve each result's attribution rather than averaging the scores. See [OpenAI release evaluation](https://openai.com/index/introducing-gpt-6-sol-and-luna/).
+The effort order is not monotonic: medium has a higher index point estimate than high/max, while xhigh leads these Sol coding rows. This supports comparing medium and xhigh for repository and terminal work, not a universal winner or a claim that more effort causes worse results. The Intelligence Index favors max on its broader mixture; it does not override the more relevant coding breakdown.
 
-## What these comparisons support
+## OpenAI launch evidence, separate setup
 
-These are routing hypotheses; validate against comparable accepted tasks when such evidence exists.
+The [GPT-6.1 Sol release](https://openai.com/index/introducing-gpt-6-1-sol/) reports research/API evaluations, which differ from production Codex and Artificial Analysis. Selected published comparisons:
 
-- **Known-contract implementation versus semantic discovery:** the Codex DeepSWE gap is smaller than the repository-Q&A and terminal gaps. Consider Luna for well-specified, verifiable implementation; distinguish that from reconstructing hidden behavior. This does not measure every local fix or prove that Sol/medium matches Sol/max.
-- **Known algorithm versus algorithm derivation:** implementing a supplied method with explicit assumptions and checks keeps Luna/max and Sol/medium or high in consideration. Deriving a method requires identifying the missing invariant, correctness argument, error/complexity bound, or counterexample before selecting a profile. Neither "scientific code" nor "derivation" sets a minimum tier. SciCode's aggregate score does not separate these workflows or measure the validity of a new algorithm's argument; this routing distinction is a task-fit inference, not a benchmark-established split.
-- **Terminal reliability versus generic intelligence:** Sol/xhigh to max has a larger Terminal-Bench gain than the composite suggests. Extra effort may be useful for tool-feedback reasoning. It is not automatically useful for factuality: the supplied Sol AA-Omniscience scores are unchanged across efforts.
-- **Sol/max versus Astra/medium within a compatible budget:** their benchmark costs are different, USD 1.06 and 1.54 per task. Sol/max has the higher SciCode point estimate; Astra/medium has higher terminal, HLE, and factual-reliability point estimates. Choose the relevant dimension, account for uncertainty, and estimate the actual workflow cost. Neither dominates all capabilities.
-- **Astra effort selection:** medium/high/xhigh differ more on Terminal-Bench than on HLE or factual reliability. Name the capability likely to benefit before paying for more reasoning. These data do not directly establish an Astra advantage for architecture, concurrency, or security review.
-- **Context length and speed:** Luna/max's AA-LCR result supports considering it for long-context evidence work, not assuming it can integrate every long document. Its weighted output usage is 51k tokens per Intelligence Index task versus Sol/medium's 6k; low token price is not proof of lower latency. See [Luna/Sol usage comparison](https://artificialanalysis.ai/models/releases/comparisons/gpt-6-luna-vs-gpt-6-sol).
+| Evaluation | Reported comparison | Boundary |
+| --- | --- | --- |
+| DeepSWE v1.1 | GPT-6.1 Sol exceeds GPT-6 Sol's best score by 6.4 percentage points at lower effort and cost. | The prose does not identify the exact compared efforts or absolute scores; do not fill them from another harness. |
+| AutomationBench 1.0.6 | At medium, GPT-6.1 Sol gains 4.8 percentage points over GPT-6 Sol. | This is not the AA AutomationBench-AA result. |
+| OSWorld 2.0, v2026.08.08 offline set | At max, GPT-6.1 Sol gains 7 percentage points over GPT-6 Sol and trails Astra/max by 2.1 points. | Partial reward, not all-or-nothing task pass rate; Astra/max is outside the worker pool. |
+| Terminal-Bench Science 0.1 | GPT-6.1 Sol/max more than doubles GPT-6 Sol/max's score; reported API cost is USD 5.47/task. | Separate scientific-workflow evaluation, not Terminal-Bench 4.0 or SciCode. The prose does not state Sol's absolute score. |
+
+## Routing implications, not measured local outcomes
+
+- **Repository semantics and tool loops:** keep Sol/medium in the comparison. Use xhigh when its relevant coding evidence and the concrete remaining reasoning need justify additional cost. High/max remain allowed, but higher effort alone is not evidence of better first-pass reliability.
+- **Known implementation versus derivation:** retain Luna for supplied methods and independently checkable implementation. For derivation, identify the missing invariant, proof, error bound or counterexample. SciCode's review status and aggregate scores cannot settle that choice; validate the argument as well as executable cases.
+- **Sol versus Astra:** compare allowed efforts on the required dimension. Astra/xhigh's model-level terminal and HLE point estimates exceed Sol/max, whereas Sol is substantially cheaper in that index. Factual-index differences are small, and the old blanket Astra advantage no longer follows. Neither family wins every subscore or workflow.
+- **Documents and latency:** Luna and Sol/medium share the rounded AA-LCR score, but GDP.pdf distinguishes broader document reasoning. Cheap tokens do not guarantee faster completion: the Codex active-time rows favor Sol/medium over Luna/max on this workload, without predicting every local task's latency.
+
+## Historical GPT-6 Sol baseline
+
+These GPT-6 Sol values were recorded on 2026-09-27 under Intelligence Index v4.3.2. They are retained with their original attribution, not dispatched or relabeled as GPT-6.1 Sol. Historical costs are not recomputed using today's prices/cache behavior.
+
+| GPT-6 Sol effort | Composite | Terminal-Bench 4.0 | SciCode | HLE | AA-Omniscience index | AA-LCR v1.1 | API USD/task | Original source |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| medium | 40 | 19% | 54% | 41% | 27 | 82% | 0.25 | [medium/high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-high-vs-gpt-6-sol-medium) |
+| high | 43 | 26% | 55% | 44% | 27 | 84% | 0.37 | [medium/high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-high-vs-gpt-6-sol-medium) |
+| xhigh | 44 | 30% | 55% | 46% | 27 | 81% | 0.53 | [xhigh/Astra high](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-xhigh-vs-gpt-6-astra-high) |
+| max | 48 | 44% | 58% | 48% | 27 | 84% | 1.06 | [max/medium](https://artificialanalysis.ai/models/comparisons/gpt-6-sol-vs-gpt-6-sol-medium) |
+
+The historical Codex GPT-6 Sol/max row was index 57, DeepSWE 69%, Terminal-Bench 43%, SWE-Atlas-QnA 58%, USD 2.99/task. OpenAI separately reported DeepSWE 68.8% for GPT-6 Sol/max and 66.6% for Luna/max in its [earlier release](https://openai.com/index/introducing-gpt-6-sol-and-luna/); those vendor figures are not the Codex row.
 
 Use the actual workload's acceptance quality, first-pass delivery, total completion cost, and latency to revise these comparisons. Model-call proportions have no target or monitoring role in this policy. Unknown measurements remain unknown; do not invent first-pass probabilities, scoring weights, or universal promotion thresholds from these benchmark values.

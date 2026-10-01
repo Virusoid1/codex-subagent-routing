@@ -14,6 +14,10 @@ Define proportionate required checks, optional improvements and the stop conditi
 
 The repository's `eval/subagent_usage.py` can produce Codex usage JSON and offline charts. It is separate from the installed skill; locate the repository before referring to that script. Its JSON records model/effort, root/child usage and coverage. It does **not** measure quality, task acceptance, parent rework or every provider request. There is no Claude log reader in that collector; use explicitly supplied Claude evidence and retain its provenance rather than relabeling Codex totals.
 
+Separate route conformance from model performance before comparing outcomes. For an unexpected model/effort, inspect the policy loaded at assignment, explicit dispatch arguments, role/default/inheritance resolution, and the context attached to actual usage. Distinguish a stale or incompatible request from a host-resolution mismatch; evidence that a request was allowed by the host does not show compliance with the selected policy. Keep old-version and mixed-policy work separate rather than relabeling it as the new model. Usage under an unintended pair cannot validate or discredit the intended route.
+
+When grouping by main model, retain the root/child linkage and the main model in the relevant time window; flag mixed or unverified parent contexts. Separate recorded responses, spawn attempts, successful worker creation, active workers and accepted work packages. Initial-context rows without usage and repeated follow-ups are not model consumption or rework evidence. Differences between projects or task mixes are not a controlled comparison; an all-Luna cohort is neither a defect nor proof of savings by itself.
+
 Use [task-outcome.example.json](../assets/task-outcome.example.json) as a record shape for one bounded acceptance task, not one response or one thread. It is a synthetic blank example, not a measured result. Keep local records outside versioned skill content; in this repository use ignored `eval/reports/`.
 
 During ordinary authorized work, keep these facts in the existing task report or a local record; no separate benchmark run or duplicate report is required:

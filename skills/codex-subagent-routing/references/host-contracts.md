@@ -12,6 +12,20 @@ Reuse existing roles. The optional [role template](../assets/agents/codex/routin
 
 Source: [OpenAI Docs: subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 
+### Codex dispatch checks
+
+Use these checks after selecting a pair, immediately before the caller invokes the tool. They validate an authorized route; they do not authorize a spawn or select the model by role name.
+
+| Selected route or situation | Check against the live tool and selected profile |
+| --- | --- |
+| Luna/max; current tool exposes `model`, `reasoning_effort` and `fork_turns` | Set `model="gpt-6-luna"`, `reasoning_effort="max"`, and `fork_turns="none"` or a supported positive turn count. Include the required brief and role fields. Do not inherit the parent's effort or use the model's unspecified default. |
+| Sol/medium selected for repository reasoning | Set `model="gpt-6.1-sol"` and `reasoning_effort="medium"` with a compatible fork mode. Use the exact selected high/xhigh/max value for another allowed Sol route; never substitute `gpt-6-sol` from historical evidence. |
+| Reviewer/worker role supplied without model or effort | Resolve the role pins, agent defaults and inheritance. A role label alone does not establish the intended pair; supply supported explicit overrides or choose a compatible existing role. |
+| Selected role forces another pair, or full-history inheritance conflicts with the route | Use a compatible existing role/context mode or keep the task with the caller. Do not silently dispatch the conflicting pair or rewrite role/global settings as part of routing. |
+| Reusing a worker after a policy update or for a new package | Verify its effective pair is still allowed before any further assignment. A normal follow-up preserves the worker's settings unless a supported host control explicitly changes them. |
+
+Keep evidence levels separate. Configuration and tool arguments establish the requested/resolved route; returned host metadata or applicable turn context can establish recorded settings. A birth/initial-context entry with no matching usage does not establish consumption at that pair. None of these proves a gateway's actual served backend. Use metadata already available, preserve unknowns, and do not launch verification-only workers or poll every response to fill evidence gaps.
+
 ## Claude Code
 
 Custom roles use Markdown with YAML frontmatter in `.claude/agents/` or `~/.claude/agents/`. On current versions, model resolution normally follows invocation parameter, role model, `CLAUDE_CODE_SUBAGENT_MODEL`, then main model. Before 2.1.251 the environment variable took precedence. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, available from 2.1.257, changes this behavior; forks and inherited skill contexts need separate checking.

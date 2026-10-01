@@ -17,19 +17,22 @@ The entry point is [SKILL.md](skills/codex-subagent-routing/SKILL.md). The insta
 
 Ordinary routing does not rewrite the skill. An explicit improvement task can edit its authorized source after analyzing the evidence. Usage alone supports a distribution report; it cannot prove better routing. The included [outcome record](skills/codex-subagent-routing/assets/task-outcome.example.json) is an unmeasured template for supplying the missing task-level evidence, not an automatically populated dataset.
 
-Routing now includes three explicit decisions and records:
+Routing includes four explicit decisions and records:
 
+- Check the current installed policy before a new work package and the actual model/effort/role/fork settings before dispatch. Reload changed instructions; remembered routes and existing workers do not override the current pool. Reuse unchanged references within the same task.
 - Reassess each new work package before assigning it to a reused worker. Continuing or repairing the same acceptance task does not require a new agent; retain useful context when its benefit justifies the route.
 - For Sol in the Codex personal pool, briefly state the reasonably expected reliability, rework, latency or context benefit for this task. Sol may be chosen initially without a failed Luna trial or proof of a capability gap. Checks can detect errors while repairs remain costly; label unmeasured benefits as judgment.
 - Retain the assignment rationale, first-delivery verdict, final acceptance, rework and attributable usage in the existing task report or a local outcome record. Keep unknown evidence unknown. The read-only collector does not create these judgments or populate the template.
 
 Acceptance is proportionate to the task: separate required checks from optional improvements and stop when the required checks pass. Do not add stricter gates because the worker is Luna, or request repeated repairs for optional wording, style or speculative edge cases. Explicit requirements and concrete correctness risks still matter. Optional polish does not erase first-pass acceptance; required repairs do. If repair attempts stop making progress, diagnose the gap with the caller instead of repeating the same request.
 
+The [dispatch checks](skills/codex-subagent-routing/references/host-contracts.md#codex-dispatch-checks) distinguish incompatible requests, host setting mismatches and capability failures. Updating the files does not refresh a running session or change an existing worker's model; confirm the next actual file read and dispatch. Do not send new assignments to a worker outside the current pool, but do not cancel work already running solely because the policy files changed. An all-Luna project is neither automatically wrong nor evidence of savings; compare work packages by their requirements and accepted outcomes.
+
 Codex has a configured personal preset and a local usage reader. Claude Code has host guidance and a native role template; its model pool must be configured for the actual provider, and the usage collector does not yet read Claude logs. Neither adapter has been validated here by paid model trials.
 
 ## Bundled Codex personal profile
 
-The following limits belong to [codex-personal.toml](skills/codex-subagent-routing/profiles/codex-personal.toml), the compatibility default for Codex. They are not a universal ordering for other providers. The existing [capability comparisons](skills/codex-subagent-routing/references/codex-capabilities.md) and dated [benchmark evidence](skills/codex-subagent-routing/references/benchmark-evidence.md) remain scoped to this preset.
+The following limits belong to [codex-personal.toml](skills/codex-subagent-routing/profiles/codex-personal.toml), the compatibility default for Codex. **Sol means GPT-6.1 Sol (`gpt-6.1-sol`); Luna and Astra remain GPT-6.** These limits are not a universal ordering for other providers. The [capability comparisons](skills/codex-subagent-routing/references/codex-capabilities.md) use the [2026-09-30 benchmark evidence](skills/codex-subagent-routing/references/benchmark-evidence.md), separating current GPT-6.1 Sol results from historical GPT-6 Sol data and task-fit inferences.
 
 | Example main agent | Allowed worker profiles |
 | --- | --- |
@@ -42,7 +45,18 @@ Routing starts by identifying the capability that determines success: implementi
 
 Scientific coding distinguishes two kinds of work. For **implementing a known algorithm**, compare Luna/max with Sol/medium or high using the supplied method, assumptions, and acceptance criteria. For **deriving an algorithm**, first identify the missing recurrence, invariant, correctness argument, error bound, or complexity bound, then compare allowed profiles by that reasoning need. Derivation does not automatically require a higher model family; passing a few tests does not replace checking the algorithm's assumptions and argument.
 
-For example, Sol/max and Astra/medium may both suit sustained derivation within an acceptable budget. In the cited public benchmarks, Sol/max has the higher SciCode point estimate, while Astra/medium has higher terminal, HLE, and factual-reliability point estimates. Choose by the capability the task actually needs. These benchmarks do not directly distinguish implementation from derivation, and their differences do not guarantee benefits in a particular workflow. Luna/max's lower token price likewise does not imply fewer output tokens or lower latency.
+The updated public results do not support a monotonic effort ladder. Artificial Analysis reports the following for GPT-6.1 Sol in its Codex harness, Coding Agent Index v1.5, checked 2026-09-30:
+
+| Sol effort | Coding Agent Index | API USD per coding task |
+| --- | ---: | ---: |
+| medium | 61 | 0.70 |
+| high | 60 | 0.89 |
+| xhigh | 63 | 1.04 |
+| max | 60 | 1.55 |
+
+Source: [AA Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex). Compare medium and xhigh for repository and terminal work; use high/max when a concrete task need or local evidence supports the extra reasoning. These are rounded benchmark point estimates, not local first-pass rates or subscription charges. Model-level Intelligence Index scores follow a different ordering and test mixture; keep the two evaluations separate.
+
+For derivation, compare the exact current models on the missing argument or knowledge. [SciCode is under review](https://artificialanalysis.ai/evaluations/scicode) for possible dataset errors, so its small score differences cannot settle the route. Neither SciCode nor HLE directly separates implementation from derivation. Luna/max remains a candidate for known, checkable methods and source extraction; its lower token price does not imply lower latency on every task.
 
 Prefer representative accepted-task evidence from the same workflow. Treat public benchmarks as dated references with model, effort, and harness details. Label untested capability mappings as inferences; do not invent success probabilities, composite weights, or automatic promotion thresholds. Load and reuse reference material as needed, without repeating web searches for every dispatch or automatically starting paid trials.
 
@@ -186,7 +200,7 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Sol/ultra main; read-only tracing of several callbacks and state ownership to explain when an exception occurs | Compare Sol / `high` and `xhigh`; the capability is semantic tracing across paths, not simple extraction just because access is read-only |
 | Astra parent; implement two modules against an agreed interface, with integration checks | Consider Luna / `max`; crossing files or using the label "integration" does not determine the model |
 | Sol parent; check a change against an agreed contract and fill gaps in tests | Consider Luna / `max`; reassess the relevant capability if implicit security semantics must be checked; the review role alone does not select a tier |
-| Astra main; repeated builds and terminal probes require revising a failure hypothesis from feedback | Compare Sol / `xhigh` and `max` with allowed Astra profiles; use terminal-capability and rework-cost evidence, not just composite scores |
+| Astra main; repeated builds and terminal probes require revising a failure hypothesis from feedback | Compare Sol / `medium` and `xhigh`, retaining high/max and allowed Astra profiles when relevant task evidence favors them; preserve harness differences and rework cost |
 | Astra main; implement a numerical algorithm from supplied pseudocode, input assumptions, error tolerances, and reference outputs | Compare Luna/max with Sol/medium and retain Luna as a candidate; "scientific coding" alone does not justify promotion |
 | Sol main; the algorithm is known, but floating-point error accumulation and existing boundary semantics need analysis, with insufficient reference tests | Compare Sol/medium and high based on the specific numerical and integration gaps; do not jump directly to xhigh/max |
 | Astra main; derive a new recurrence and verify invariants, complexity, or error bounds | Identify the derivation gap, then compare allowed candidates; sustained derivation may suit Sol/xhigh, max, or Astra, without assuming Astra is better; label the mapping as an inference |
@@ -217,6 +231,10 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Astra parent; the user explicitly chooses Sol/high for a simple task | Use Sol / `high` and state the user's choice without inventing a capability or value advantage |
 | Luna routing is requested, but a full-history fork inherits the parent's settings | Use a host-supported mode that permits explicit routing; do not report an inherited route as a Luna route |
 | The host's global worker default is Luna, but the current task suits Sol/medium | Specify Sol / `medium` explicitly and check effective settings; defaults do not replace task-specific judgment |
+| A resumed session remembers GPT-6 Sol, while the selected current profile contains GPT-6.1 Sol | Reload the current skill/profile and reconsider the allowed candidates; do not dispatch the retired ID or relabel old usage as Sol 6.1 |
+| A model-only Luna override resolves to high, or the parent is ultra | Supply supported explicit max and a compatible fork/role; the resolved pair must match the chosen route before dispatch |
+| An old worker has useful context but its pair is outside the updated profile | Preserve its existing evidence; before assigning further work, use supported compliant reassignment or retain the task with the caller; a normal follow-up is not a model change |
+| One project uses only Luna and another uses more Sol, without comparable acceptance records | Separate task mixes and policy versions; do not infer rework, savings or an optimal model ratio from the usage shares |
 
 ## Local usage evaluation
 

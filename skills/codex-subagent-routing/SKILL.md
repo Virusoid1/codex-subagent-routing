@@ -17,9 +17,11 @@ Choose a route using the active host contract, an explicit model policy, and tas
 
 Read only the applicable section of [host contracts](references/host-contracts.md). Use trusted runtime context for the immediate caller's identity; configuration defaults, role names and model self-reports do not verify it. Keep requested settings, resolved host settings and observed backend identity distinct.
 
-Select one policy according to [profiles](references/profiles.md). For existing Codex use, the default is [codex-personal](profiles/codex-personal.toml); its Luna/Sol/Astra limits are unchanged. Other hosts and model pools need an explicitly selected, configured profile. Do not transfer family rankings or effort meanings across providers. Unknown caller mappings or unresolved model aliases keep the task with the caller.
+Select one policy according to [profiles](references/profiles.md). For existing Codex use, the default is [codex-personal](profiles/codex-personal.toml): Luna means GPT-6 Luna, Sol means GPT-6.1 Sol, and Astra means GPT-6 Astra. Other hosts and model pools need an explicitly selected, configured profile. Do not transfer family rankings or effort meanings across providers. Unknown caller mappings or unresolved model aliases keep the task with the caller.
 
 Intersect the profile's caller allowlist, model/effort pairs, user constraints and live host support. Enforce the immediate parent's ceiling on nested assignment, reuse, replacement and in-place changes. A role or a different profile cannot bypass an applicable ceiling. Explicit user choices take priority within those constraints; explain an unavailable or conflicting choice without silent substitution.
+
+Use the current selected profile before each new work package, including work assigned to an existing agent. Check whether the loaded skill/profile has changed; reuse its contents when unchanged. Reload after an announced policy update or when resuming without a verifiable policy reference. Do not treat remembered model names, previous successful spawns or an old worker as the active allowlist. See [policy freshness](references/profiles.md#policy-freshness-and-existing-workers); do not repeat this check on every tool response within unchanged work.
 
 ## 2. Reuse a role and the relevant skills
 
@@ -51,19 +53,21 @@ Choose effort for an identified reasoning benefit, not as a substitute for missi
 
 ## 4. Return a route that the host can express
 
-Resolve defaults, role pins, aliases, inheritance and forced settings before claiming the selected pair will be used. Supply explicit settings where supported; otherwise use a verified compatible role or report the unsupported dimension. Never invent a tool parameter or report inherited effort as explicitly controlled. If no compliant effective route can be established, keep the work with the caller.
+Before dispatch, compare the actual invocation and resolved role/default/inheritance settings with the selected pair, current profile and immediate-parent ceiling. Check model and effort together, including any fork mode. On Codex, use the exact current model ID and explicit effort where supported; a bare role or model-only override is insufficient unless the remaining settings are verified. See [dispatch checks](references/host-contracts.md#codex-dispatch-checks) for concrete cases. If no compliant effective route can be established, keep the work with the caller. This check uses existing configuration and tool evidence, not extra model calls.
 
 Return a compact decision:
 
-**host / policy / objective; role + relevant skills; model / effort — capability; evidence versus inference; advantage over the relevant alternative; acceptance check or unresolved constraint.**
+**host / current policy reference / objective; role + relevant skills; exact model / effort and supported invocation settings — capability; evidence versus inference; advantage over the relevant alternative; acceptance check or unresolved constraint.**
 
 For the Codex personal pool, give a brief task-specific reason for Sol using [capability comparisons](references/codex-capabilities.md). A reasonable expected reliability, rework, latency or context benefit can justify the initial choice; do not require a failed Luna trial or proof that Luna cannot succeed. Label unmeasured benefits as judgment, not established performance. The rationale explains the choice; it is not an additional approval gate.
 
-Include only needed handoff context: scope, paths or evidence, constraints and acceptance checks. Follow the live host's context-transfer contract. Recheck effective settings when resuming or changing a worker. If observed settings differ, report the mismatch; do not attribute its outcome to the requested profile.
+Include only needed handoff context: scope, paths or evidence, constraints and acceptance checks. Follow the live host's context-transfer contract. Recheck effective settings when resuming or changing a worker. Use available host or turn-context metadata to compare requested and recorded settings; report unavailable evidence as unknown and never use a worker's self-report as verification. A mismatch is a routing/configuration issue to resolve before assigning further work, not evidence that the intended model needs promotion.
 
 ## 5. Reassess and learn from outcomes
 
 Before a follow-up assignment, distinguish continuing the same acceptance task from adding a new work package. Clarification, diagnosis and repair under the same contract remain one task. An independently accepted deliverable or materially changed contract is a new work package, even on the same worker. Repeat the candidate comparison for that package; an existing Sol worker is not its default route. Reuse the worker when its relevant context has a concrete completion-cost advantage, and state that advantage. Do not split a coupled task merely to change models or repeat the full comparison on every tool response.
+
+Within explicit user constraints, the same rule applies to an existing Luna worker: an all-Luna history or a response-share target is not a task-specific comparison. An all-Luna result can still be appropriate when the individual work packages support it. Choose Sol initially when its expected reduction in correction, review or tool-loop cost justifies the route; do not add a Luna trial to demonstrate a gap already understood.
 
 If a different pair fits the new package, return that route with the minimum verified handoff facts and their source references. The caller handles reassignment through supported host controls; a follow-up message alone does not change a worker's model. Preserve effective-setting checks and the immediate-parent ceiling.
 

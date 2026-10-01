@@ -8,6 +8,18 @@ Use the profile explicitly selected by the user or applicable project instructio
 
 For the default profile, read [codex-personal.toml](../profiles/codex-personal.toml) as the single source of allowed pairs and caller ceilings. It applies at every supported parent effort, including an Ultra main session. Luna workers use only max, Astra workers never max, and no worker uses ultra. Unknown or out-of-pool callers remain with the caller. The profile changes neither main-agent settings nor global defaults.
 
+The current Sol identifier is `gpt-6.1-sol` for both callers and workers, with worker efforts `medium`, `high`, `xhigh` and `max`. GPT-6 Sol is no longer in this pool; do not alias `gpt-6-sol` to the new model or silently fall back to it. Official API support for these efforts was checked on 2026-09-30 in the [GPT-6.1 Sol model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol); live host availability and effective settings still require verification before dispatch.
+
+## Policy freshness and existing workers
+
+Read the selected installed skill and profile at first use; keep their paths and content fingerprints in the existing working context or task record. Before a new work package, compare current local fingerprints or reread those small files, preferably batched with other needed reads. Reload changed content. A profile ID, Git HEAD or file timestamp alone does not establish equality when installed or uncommitted files can differ. After compaction/resumption without a verifiable reference, or an announced policy update, read the current files again. Reuse unchanged references and benchmark evidence within the same task; no network refresh or extra model call is required for this check.
+
+Validate the exact prospective model/effort pair and role settings against that current profile. Historical benchmark rows, earlier examples, cached route decisions and a model still offered by the host do not add it to the selected pool. Under `codex-personal`, an old `gpt-6-sol` decision must be reconsidered using current allowed candidates; it is not an alias for `gpt-6.1-sol`. Luna/medium or high, any worker/ultra, and Astra/max remain outside this profile.
+
+Do not send another assignment to a worker whose effective pair is outside the current profile, even if its context is useful. A follow-up message cannot change its model. Return a supported compliant reassignment or keep the remaining work with the caller, with the minimum useful handoff evidence. Do not cancel or restart work already running solely because files were updated; the caller manages active work under the user's authorization. Retain completed evidence and distinguish the old execution from subsequent assignments under the new policy.
+
+Installing updated files does not refresh instructions already loaded in a running session. Confirm actual file reads on the next invocation or resumed work; do not claim that copying the package changes existing workers. Ordinary routing never edits policy, global defaults or role definitions to make an incompatible invocation pass.
+
 ## Configure another model pool
 
 Use the same small TOML shape as the bundled profile, at a user-selected path. This is policy data interpreted by the skill; neither host automatically loads it as an agent definition, and this package does not include a TOML dispatch engine.
