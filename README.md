@@ -17,6 +17,8 @@ The entry point is [SKILL.md](skills/codex-subagent-routing/SKILL.md). The insta
 
 Ordinary routing does not rewrite the skill. An explicit improvement task can edit its authorized source after analyzing the evidence. Usage alone supports a distribution report; it cannot prove better routing. The included [outcome record](skills/codex-subagent-routing/assets/task-outcome.example.json) is an unmeasured template for supplying the missing task-level evidence, not an automatically populated dataset.
 
+Multi-day evaluations separate policy periods and primary-agent usage from the worker tasks a routing change can affect. Supplied billing totals remain separate until their window and coverage match the local records; average request costs cannot price replacement routes. The evaluation workflow preserves these limits before changing a preference.
+
 Routing includes four explicit decisions and records:
 
 - Check the current installed policy before a new work package and the actual model/effort/role/fork settings before dispatch. Reload changed instructions; remembered routes and existing workers do not override the current pool. Reuse unchanged references within the same task.
