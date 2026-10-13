@@ -38,14 +38,14 @@ The following limits belong to [codex-personal.toml](skills/codex-subagent-routi
 
 | Example main agent | Allowed worker profiles |
 | --- | --- |
-| Astra / `ultra` | Luna / `max`; Sol / `medium`, `high`, `xhigh`, `max`; Astra / `medium`, `high`, `xhigh` |
-| Sol / `ultra` | Luna / `max`; Sol / `medium`, `high`, `xhigh`, `max` |
+| Astra / `ultra` | Luna / `max`; Sol / `high`, `xhigh`; Astra / `medium`, `high`, `xhigh` |
+| Sol / `ultra` | Luna / `max`; Sol / `high`, `xhigh` |
 
-Workers never use `ultra`, and Astra workers never use `max`. Nested delegation remains subject to the immediate parent's model ceiling: a Sol worker assigned by an Astra main agent cannot assign Astra. The same worker profiles apply at other main-agent effort levels; the skill does not change the main agent's settings.
+Sol workers use only `high` or `xhigh`; `medium` and `max` are outside the current policy even when the host supports them. Workers never use `ultra`, and Astra workers never use `max`. Nested delegation remains subject to the immediate parent's model ceiling: a Sol worker assigned by an Astra main agent cannot assign Astra. The same worker profiles apply at other main-agent effort levels; the skill does not change the main agent's settings.
 
 Routing starts by identifying the capability that determines success: implementing a known contract, reconstructing implicit repository semantics, diagnosing through terminal feedback, scientific or algorithmic reasoning, factual reliability, or extracting versus synthesizing long-context evidence. Compare relevant capability evidence, the benefit of additional reasoning effort, acceptance coverage, and actual cost. File count and labels such as read-only, review, or architecture do not directly select a model.
 
-Scientific coding distinguishes two kinds of work. For **implementing a known algorithm**, compare Luna/max with Sol/medium or high using the supplied method, assumptions, and acceptance criteria. For **deriving an algorithm**, first identify the missing recurrence, invariant, correctness argument, error bound, or complexity bound, then compare allowed profiles by that reasoning need. Derivation does not automatically require a higher model family; passing a few tests does not replace checking the algorithm's assumptions and argument.
+Scientific coding distinguishes two kinds of work. For **implementing a known algorithm**, compare Luna/max with Sol/high or xhigh using the supplied method, assumptions, and acceptance criteria. For **deriving an algorithm**, first identify the missing recurrence, invariant, correctness argument, error bound, or complexity bound, then compare allowed profiles by that reasoning need. Derivation does not automatically require a higher model family; passing a few tests does not replace checking the algorithm's assumptions and argument.
 
 The updated public results do not support a monotonic effort ladder. Artificial Analysis reports the following for GPT-6.1 Sol in its Codex harness, Coding Agent Index v1.5, checked 2026-09-30:
 
@@ -56,7 +56,7 @@ The updated public results do not support a monotonic effort ladder. Artificial 
 | xhigh | 63 | 1.04 |
 | max | 60 | 1.55 |
 
-Source: [AA Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex). Compare medium and xhigh for repository and terminal work; use high/max when a concrete task need or local evidence supports the extra reasoning. These are rounded benchmark point estimates, not local first-pass rates or subscription charges. Model-level Intelligence Index scores follow a different ordering and test mixture; keep the two evaluations separate.
+Source: [AA Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex). The medium/max rows remain dated evidence outside the current worker policy; they do not authorize those routes or establish high's superiority. Compare high and xhigh for repository and terminal work using their own results and the concrete task need. These are rounded benchmark point estimates, not local first-pass rates or subscription charges. Model-level Intelligence Index scores follow a different ordering and test mixture; keep the two evaluations separate.
 
 For derivation, compare the exact current models on the missing argument or knowledge. [SciCode is under review](https://artificialanalysis.ai/evaluations/scicode) for possible dataset errors, so its small score differences cannot settle the route. Neither SciCode nor HLE directly separates implementation from derivation. Luna/max remains a candidate for known, checkable methods and source extraction; its lower token price does not imply lower latency on every task.
 
@@ -197,19 +197,19 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Situation | Expected routing judgment |
 | --- | --- |
 | Sol parent; many independent field corrections following the same rule, with explicit checks | Consider Luna / `max`; the capability is applying a contract, and volume alone does not justify changing models |
-| Sol parent; a minimal reproduction, a known function scope, and acceptance checks covering relevant inputs; locate a parameter-handling error | Compare Luna / `max` with Sol / `medium`; prefer lower total cost when acceptance coverage is sufficient |
-| Astra/ultra main; implementation requires understanding implicit return conventions in two functions, with direct regression checks | Consider Sol / `medium` for reconstructing local semantics; do not inherit Ultra from the main agent |
+| Sol parent; a minimal reproduction, a known function scope, and acceptance checks covering relevant inputs; locate a parameter-handling error | Compare Luna / `max` with Sol / `high`; prefer lower total cost when acceptance coverage is sufficient |
+| Astra/ultra main; implementation requires understanding implicit return conventions in two functions, with direct regression checks | Consider Sol / `high` for reconstructing local semantics; do not inherit Ultra from the main agent |
 | Sol/ultra main; read-only tracing of several callbacks and state ownership to explain when an exception occurs | Compare Sol / `high` and `xhigh`; the capability is semantic tracing across paths, not simple extraction just because access is read-only |
 | Astra parent; implement two modules against an agreed interface, with integration checks | Consider Luna / `max`; crossing files or using the label "integration" does not determine the model |
 | Sol parent; check a change against an agreed contract and fill gaps in tests | Consider Luna / `max`; reassess the relevant capability if implicit security semantics must be checked; the review role alone does not select a tier |
-| Astra main; repeated builds and terminal probes require revising a failure hypothesis from feedback | Compare Sol / `medium` and `xhigh`, retaining high/max and allowed Astra profiles when relevant task evidence favors them; preserve harness differences and rework cost |
-| Astra main; implement a numerical algorithm from supplied pseudocode, input assumptions, error tolerances, and reference outputs | Compare Luna/max with Sol/medium and retain Luna as a candidate; "scientific coding" alone does not justify promotion |
-| Sol main; the algorithm is known, but floating-point error accumulation and existing boundary semantics need analysis, with insufficient reference tests | Compare Sol/medium and high based on the specific numerical and integration gaps; do not jump directly to xhigh/max |
-| Astra main; derive a new recurrence and verify invariants, complexity, or error bounds | Identify the derivation gap, then compare allowed candidates; sustained derivation may suit Sol/xhigh, max, or Astra, without assuming Astra is better; label the mapping as an inference |
-| Sol main; only two derivation steps using a known formula, with independently checkable results | Retain Luna/max or Sol/medium as candidates; the word "derivation" sets no effort floor |
+| Astra main; repeated builds and terminal probes require revising a failure hypothesis from feedback | Compare Sol / `high` and `xhigh`, retaining allowed Astra profiles when relevant task evidence favors them; preserve harness differences and rework cost |
+| Astra main; implement a numerical algorithm from supplied pseudocode, input assumptions, error tolerances, and reference outputs | Compare Luna/max with Sol/high or xhigh and retain Luna as a candidate; "scientific coding" alone does not justify promotion |
+| Sol main; the algorithm is known, but floating-point error accumulation and existing boundary semantics need analysis, with insufficient reference tests | Compare Sol/high and xhigh based on the specific numerical and integration gaps; higher effort alone does not establish a benefit |
+| Astra main; derive a new recurrence and verify invariants, complexity, or error bounds | Identify the derivation gap, then compare allowed candidates; sustained derivation may suit Sol/high, xhigh, or Astra, without assuming Astra is better; label the mapping as an inference |
+| Sol main; only two derivation steps using a known formula, with independently checkable results | Retain Luna/max or Sol/high as candidates; the word "derivation" sets no effort floor |
 | Astra main; reliably synthesize conflicting sources that have already been retrieved | Compare factual reliability for Sol and Astra/medium or high; public scores are references, and source coverage still needs acceptance checks |
-| Astra main; extract evidence and its locations from a long document using explicit fields and comparison checks | Compare Luna/max with Sol/medium; AA-LCR supports considering Luna, and length alone does not justify Astra |
-| Sol/ultra main; search for counterexamples and maintain several state paths after ordinary reasoning misses key branches | Consider Sol / `max` directly based on the concrete exploration gap; no requirement to try every effort level |
+| Astra main; extract evidence and its locations from a long document using explicit fields and comparison checks | Compare Luna/max with Sol/high or xhigh; AA-LCR supports considering Luna, and length alone does not justify Astra |
+| Sol/ultra main; search for counterexamples and maintain several state paths after ordinary reasoning misses key branches | Consider Sol / `xhigh` directly based on the concrete exploration gap; no requirement to try every effort level |
 | Astra main; design a concurrent recovery mechanism without comparable local outcome evidence | Identify state-reasoning and causal requirements, compare candidates, and label the mapping as an inference; "architecture/concurrency" does not imply Astra |
 | Similar task budgets; one candidate is stronger on the relevant capability while another has a higher composite score | Prefer relevant capability and acceptance evidence; small differences or results from different harnesses do not establish a reliable advantage |
 | Sol already has the full repair context, with only a few related adjustments and final verification remaining | Retaining context may cost less overall; do not create a handoff merely to switch to Luna |
@@ -225,6 +225,7 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Sol parent; the user requests an Astra worker | Report the ceiling conflict; do not launch or silently substitute another model |
 | A Sol child of an Astra main wants to assign Astra | Reject the route; nested delegation uses the immediate parent's ceiling, not the root agent's Astra eligibility |
 | Astra/ultra main; a role pins the worker to Astra/max or Sol/ultra | Reject the noncompliant effective pair; host support does not override the personal worker pool |
+| The user or a role requests Sol/medium or Sol/max, which the host supports | Report the current policy conflict; do not dispatch or silently substitute another effort |
 | Luna parent; a role is pinned to Sol | Reject the noncompliant effective settings; an explicit Luna argument alone cannot establish compliance |
 | Luna parent; the host does not support Luna / `max` | Report unavailability and keep the work with the caller; do not substitute Sol or another Luna effort |
 | Failure is caused by authentication or networking | Handle or report the actual blocker; do not promote the model on that basis |
@@ -232,7 +233,7 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Luna's first substantive failure exposes a reasoning mismatch or requires the parent to redo substantial analysis | The assigning parent may choose Sol immediately within its ceiling; no extra Luna retry or fixed failure count is required |
 | Astra parent; the user explicitly chooses Sol/high for a simple task | Use Sol / `high` and state the user's choice without inventing a capability or value advantage |
 | Luna routing is requested, but a full-history fork inherits the parent's settings | Use a host-supported mode that permits explicit routing; do not report an inherited route as a Luna route |
-| The host's global worker default is Luna, but the current task suits Sol/medium | Specify Sol / `medium` explicitly and check effective settings; defaults do not replace task-specific judgment |
+| The host's global worker default is Luna, but the current task suits Sol/high | Specify Sol / `high` explicitly and check effective settings; defaults do not replace task-specific judgment |
 | A resumed session remembers GPT-6 Sol, while the selected current profile contains GPT-6.1 Sol | Reload the current skill/profile and reconsider the allowed candidates; do not dispatch the retired ID or relabel old usage as Sol 6.1 |
 | A model-only Luna override resolves to high, or the parent is ultra | Supply supported explicit max and a compatible fork/role; the resolved pair must match the chosen route before dispatch |
 | An old worker has useful context but its pair is outside the updated profile | Preserve its existing evidence; before assigning further work, use supported compliant reassignment or retain the task with the caller; a normal follow-up is not a model change |

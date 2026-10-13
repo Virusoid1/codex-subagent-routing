@@ -10,7 +10,7 @@ efforts = ["max"]
 
 [[models]]
 id = "gpt-6.1-sol"
-efforts = ["medium", "high", "xhigh", "max"]
+efforts = ["high", "xhigh"]
 
 [[models]]
 id = "gpt-6-astra"

@@ -1,6 +1,6 @@
 # Capability evidence for routing
 
-The [Codex personal profile](../profiles/codex-personal.toml) uses GPT-6.1 Sol as of 2026-09-30. Its exact identifier is `gpt-6.1-sol`; the allowed worker efforts `medium`, `high`, `xhigh` and `max` are supported by the [official model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol), checked on that date. This verifies API configuration support, not availability in every Codex host or performance in the user's workflow.
+The [Codex personal profile](../profiles/codex-personal.toml) uses GPT-6.1 Sol as of 2026-09-30. Its exact identifier is `gpt-6.1-sol`; the [official model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol), checked on that date, supported `medium`, `high`, `xhigh` and `max`. The current user policy permits only Sol `high` and `xhigh`. Sol `medium`/`max` rows below remain dated evidence, not selectable routes. API configuration support does not verify availability in every Codex host or performance in the user's workflow.
 
 Performance evidence refreshed on **2026-09-30**. In the current tables, Sol means GPT-6.1 Sol; Luna and Astra mean GPT-6. Values retain the sources' displayed rounding. Retrieval date is not the evaluation date. Keep model-level, Codex-harness and vendor-run results separate. These public results do not measure the user's first-pass acceptance or billing. The profile's allowed pairs and caller ceilings remain authoritative.
 
@@ -39,7 +39,7 @@ Artificial Analysis Coding Agent Index v1.5 uses the Codex harness for these row
 
 Sources: [Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex), [Coding Agent Index methodology](https://artificialanalysis.ai/methodology/coding-agents-benchmarking). Scores aggregate three attempts per task. Active time excludes startup and grading; API cost excludes parent review and subscription billing. The published Astra Codex row uses max, outside the worker pool, so it cannot establish performance for allowed Astra efforts. These are benchmark attempts, not API-call counts or measurements of an Ultra main agent routing workers.
 
-The effort order is not monotonic: medium has a higher index point estimate than high/max, while xhigh leads these Sol coding rows. This supports comparing medium and xhigh for repository and terminal work, not a universal winner or a claim that more effort causes worse results. The Intelligence Index favors max on its broader mixture; it does not override the more relevant coding breakdown.
+The effort order is not monotonic: medium has a higher index point estimate than high/max, while xhigh leads these Sol coding rows. Under the current user policy, compare high and xhigh for repository and terminal work; medium/max remain historical comparison points, not routing options. Restricting the pool does not establish that high outperforms medium, a universal winner, or a causal effect of effort. The Intelligence Index favors max on its broader mixture; it does not override the allowed pool or the more relevant coding breakdown.
 
 ## OpenAI launch evidence, separate setup
 
@@ -54,7 +54,7 @@ The [GPT-6.1 Sol release](https://openai.com/index/introducing-gpt-6-1-sol/) rep
 
 ## Routing implications, not measured local outcomes
 
-- **Repository semantics and tool loops:** keep Sol/medium in the comparison. Use xhigh when its relevant coding evidence and the concrete remaining reasoning need justify additional cost. High/max remain allowed, but higher effort alone is not evidence of better first-pass reliability.
+- **Repository semantics and tool loops:** compare Sol/high and xhigh within the current user policy. Use xhigh when its relevant coding evidence and the concrete remaining reasoning need justify additional cost. Higher effort alone is not evidence of better first-pass reliability; the medium/max results do not authorize either excluded route.
 - **Known implementation versus derivation:** retain Luna for supplied methods and independently checkable implementation. For derivation, identify the missing invariant, proof, error bound or counterexample. SciCode's review status and aggregate scores cannot settle that choice; validate the argument as well as executable cases.
 - **Sol versus Astra:** compare allowed efforts on the required dimension. Astra/xhigh's model-level terminal and HLE point estimates exceed Sol/max, whereas Sol is substantially cheaper in that index. Factual-index differences are small, and the old blanket Astra advantage no longer follows. Neither family wins every subscore or workflow.
 - **Documents and latency:** Luna and Sol/medium share the rounded AA-LCR score, but GDP.pdf distinguishes broader document reasoning. Cheap tokens do not guarantee faster completion: the Codex active-time rows favor Sol/medium over Luna/max on this workload, without predicting every local task's latency.
