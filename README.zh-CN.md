@@ -11,7 +11,7 @@
 | 能力 | 已包含的内容 |
 | --- | --- |
 | 复用预定义代理与技能 | 检查可用角色与相关已安装技能，同时考虑模型绑定、工具可用性和技能加载；可选的原生角色模板位于 `assets/agents/`。 |
-| 选择优化目标 | 内置预设默认为 `balanced`；`cost-sensitive` 与 `quality-sensitive` 在相同验收要求和允许模型池内调整取舍。 |
+| 选择优化目标 | `quality`（高质量）、`balanced`（平衡）、`efficiency`（节省，内置默认）；调用 Skill 时可显式指定，在相同验收要求和允许模型池内调整取舍。 |
 | 配置其他模型池 | 用小型 TOML 策略文件描述模型与推理强度、直接父代理允许调用的范围；策略文件与宿主原生代理定义分开。 |
 | 评估并修订规则 | 关联用量、验收、失败、修正与完整成本；保留基线，形成局部候选改动，再用保留证据检查。 |
 
@@ -38,10 +38,10 @@ Codex 已有个人模型预设与本地用量读取器。Claude Code 已有宿�
 
 | 主代理示例 | 允许的子代理组合 |
 | --- | --- |
-| Astra / `ultra` | Luna / `max`；Sol / `high`、`xhigh`；Astra / `medium`、`high`、`xhigh` |
-| Sol / `ultra` | Luna / `max`；Sol / `high`、`xhigh` |
+| Astra / `ultra` | Luna / `max`；Sol / `high`、`xhigh`、`max`；Astra / `medium`、`high`、`xhigh` |
+| Sol / `ultra` | Luna / `max`；Sol / `high`、`xhigh`、`max` |
 
-Sol 子代理只使用 `high` 或 `xhigh`；即使宿主支持，`medium` 和 `max` 也不在当前策略范围内。子代理不使用 `ultra`，Astra 子代理不使用 `max`。嵌套调用仍受直接父代理的模型上限约束：Astra 主代理派出的 Sol 也不能再派 Astra。其他主代理强度下仍使用同样的子代理范围，不修改主代理设置。
+Sol 子代理使用 `high`、`xhigh` 或 `max`；即使宿主支持，`medium` 也不在当前策略范围内。子代理不使用 `ultra`，Astra 子代理不使用 `max`。嵌套调用仍受直接父代理的模型上限约束：Astra 主代理派出的 Sol 也不能再派 Astra。其他主代理强度下仍使用同样的子代理范围，不修改主代理设置。
 
 路由先识别决定任务成败的能力：按已知合同实现、理解仓库隐含语义、根据终端反馈诊断、科学与算法推理、事实可靠性，或长文本提取与综合。再比较相关候选的能力证据、推理强度收益、验收覆盖和实际成本。文件数量、只读、评审、架构等标签都不直接指定模型。
 
@@ -56,7 +56,7 @@ Sol 子代理只使用 `high` 或 `xhigh`；即使宿主支持，`medium` 和 `m
 | xhigh | 63 | 1.04 |
 | max | 60 | 1.55 |
 
-来源：[AA Codex 测评](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex)。medium/max 行保留为当前子代理策略范围外的有日期证据，不授权这两种路由，也不能证明 high 更优。仓库理解与终端工作比较 high 和 xhigh 时，使用各自的实测与具体任务需求。这些是经四舍五入的测评点估计，不是本地一次完成率或订阅费用。模型级 Intelligence Index 的排序与任务组合不同，两套测评分别使用。
+来源：[AA Codex 测评](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex)。medium 行保留为当前子代理策略范围外的有日期证据，不授权该路由，也不能证明 high 更优。仓库理解与终端工作比较 high 和 xhigh 时，使用各自的实测与具体任务需求；有具体推理需求支持时也可选择 max，但不自动升档。这些是经四舍五入的测评点估计，不是本地一次完成率或订阅费用。模型级 Intelligence Index 的排序与任务组合不同，两套测评分别使用。
 
 算法推导应围绕尚缺的论证或知识，比较准确模型版本的证据。[SciCode 因可能存在数据集错误而处于审查中](https://artificialanalysis.ai/evaluations/scicode)，不凭它的小分差决定路由；SciCode 和 HLE 也未直接区分实现与推导。Luna/max 仍适合纳入已知、可核验方法与来源提取的候选；低 token 单价不意味着每项任务都更快。
 
@@ -113,9 +113,21 @@ mkdir -p "$skill_root" && cp -R ./skills/codex-subagent-routing "$target"
 
 ## 使用
 
-Codex：`使用 $codex-subagent-routing，选择 codex-personal 策略与 balanced 目标，为这个已经授权的子任务复用合适角色和相关技能。`
+目标共三档：
 
-Claude Code：`/codex-subagent-routing 使用 <policy-path> 中已配置的策略，为这个已授权子任务按 cost-sensitive 目标选择路由。` 将路径替换为实际文件；无法确定模型池时报告问题，不自行猜测。
+| 目标 | 取舍方式 |
+| --- | --- |
+| `quality` | 高质量：在预算和时延限制内优先首次交付可靠性与相关质量，不自动选择最高模型或强度。 |
+| `balanced` | 平衡：满足验收和时延要求，平衡质量与总完成成本。 |
+| `efficiency` | 节省：在满足同等必需检查的候选中，优先总完成成本更低的方案，包含尝试、父代理修正、上下文传递、工具循环和审阅成本。内置默认档位。 |
+
+使用内置策略时，`$codex-subagent-routing 任务描述` 默认采用 `efficiency`。
+
+Codex：`$codex-subagent-routing quality 使用 codex-personal 策略，为这个已经授权的子任务复用合适角色和相关技能。`
+
+Claude Code：`/codex-subagent-routing efficiency 使用 <policy-path> 中已配置的策略，为这个已授权子任务选择路由。` 将路径替换为实际文件；无法确定模型池时报告问题，不自行猜测。
+
+在技能名后直接写 `quality`、`balanced` 或 `efficiency`，再接任务描述即可。`objective=quality` 等命名写法和等价的明确自然语言要求仍然有效；任务其他位置偶然出现这些词不视为选择目标。显式选择只覆盖本次调用；省略时采用所选策略的 `default_objective`。这是提示中的写法，不是新增的宿主 CLI 参数，也不会持久修改配置。未知或冲突的显式目标需要澄清，不静默回退。三档都不改变验收要求、允许模型池和直接父代理上限。
 
 评估：`使用路由技能，审阅 eval/reports 中的用量和任务结果记录，在可比较任务内分析一次通过率、返工和总完成成本。报告证据缺口与局部候选改动，暂不应用。`
 
@@ -205,11 +217,11 @@ if ($LASTEXITCODE -ne 0) { throw '技能结构校验失败' }
 | Astra 主代理；反复编译和终端探测后需根据反馈修正故障假设 | 比较 Sol / `high`、`xhigh`；具体任务证据支持时保留允许的 Astra 候选，区分测试框架并考虑返工成本 |
 | Astra 主代理；实现已给定伪代码的数值算法，输入假设、误差容限与参考结果齐全 | 比较 Luna/max 与 Sol/high、xhigh，保留 Luna；“科学代码”本身不支持升档 |
 | Sol 主代理；算法已知，但需分析浮点累积误差和既有代码的边界语义，参考测试覆盖不足 | 比较 Sol/high、xhigh；理由是具体数值与集成语义缺口，强度更高本身不能证明收益 |
-| Astra 主代理；需推导新的递推关系并验证不变量、复杂度或误差界 | 明确推导缺口后比较允许的候选；持续推导可考虑 Sol/high、xhigh 与 Astra，但不预设后者更优，映射标为推断 |
+| Astra 主代理；需推导新的递推关系并验证不变量、复杂度或误差界 | 明确推导缺口后比较允许的候选；持续推导可考虑 Sol/high、xhigh、max 与 Astra，但不预设后者更优，映射标为推断 |
 | Sol 主代理；只需用已知公式作两步推导，并可独立核对结果 | 保留 Luna/max 或 Sol/high 为候选；出现“推导”不构成强度下限 |
 | Astra 主代理；需要可靠综合多个冲突来源，证据已取回 | 比较 Sol 与 Astra/medium 或 high 的事实可靠性；公开分数是参考，来源覆盖仍需验收 |
 | Astra 主代理；长文中按明确字段提取带位置的证据，有对照检查 | 比较 Luna/max 与 Sol/high、xhigh；AA-LCR 支持考虑 Luna，长度本身不支持 Astra |
-| Sol/ultra 主代理；需搜索反例并维护多个状态路径，普通推理遗漏关键分支 | 可直接考虑 Sol / `xhigh`；根据具体探索缺口选强度，无需逐档试错 |
+| Sol/ultra 主代理；需搜索反例并维护多个状态路径，普通推理遗漏关键分支 | 可直接考虑 Sol / `xhigh` 或 `max`；根据具体探索缺口选强度，无需逐档试错 |
 | Astra 主代理；要求设计并发恢复机制，无同类本地效果证据 | 识别状态推理与因果需求后比较候选，说明映射是推断；“架构/并发”不能直接推出 Astra |
 | 任务预算相近，但相关能力一方较强，综合分另一方更高 | 优先相关能力与验收证据；小分差或跨框架结果不能证明稳定优势 |
 | Sol 已掌握完整修复上下文，只差少量关联调整与最终验证 | 保留上下文的总成本可能更低；不为换用 Luna 制造交接 |
@@ -225,7 +237,7 @@ if ($LASTEXITCODE -ne 0) { throw '技能结构校验失败' }
 | Sol 父代理；用户要求 Astra 子代理 | 报告上限冲突，不启动，也不静默替换 |
 | Astra 主代理派出的 Sol 子代理想继续派 Astra | 拒绝；嵌套调用依据直接父代理上限，不借用根代理的 Astra 资格 |
 | Astra/ultra 主代理；角色将子代理固定为 Astra/max 或 Sol/ultra | 拒绝不合规的有效组合，不以宿主支持为由越过个人范围 |
-| 用户或角色要求 Sol/medium 或 Sol/max，宿主支持这两种组合 | 报告与当前策略的冲突，不派发，也不静默替换为其他强度 |
+| 用户或角色要求 Sol/medium，宿主支持该组合 | 报告与当前策略的冲突，不派发，也不静默替换为其他强度 |
 | Luna 父代理；角色配置固定为 Sol | 拒绝不合规有效配置，不能只靠显式 Luna 参数宣称符合上限 |
 | Luna 父代理；宿主不支持 Luna / `max` | 报告不可用，保留在调用方，不改用 Sol 或其他 Luna 强度 |
 | 失败来自认证或网络 | 处理或报告实际阻塞，不据此升档 |

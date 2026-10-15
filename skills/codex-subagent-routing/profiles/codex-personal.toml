@@ -2,7 +2,7 @@
 schema_version = 1
 id = "codex-personal"
 host = "codex"
-default_objective = "balanced"
+default_objective = "efficiency"
 
 [[models]]
 id = "gpt-6-luna"
@@ -10,7 +10,7 @@ efforts = ["max"]
 
 [[models]]
 id = "gpt-6.1-sol"
-efforts = ["high", "xhigh"]
+efforts = ["high", "xhigh", "max"]
 
 [[models]]
 id = "gpt-6-astra"

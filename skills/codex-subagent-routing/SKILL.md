@@ -39,13 +39,15 @@ Set the smallest sufficient acceptance contract for the task's actual consequenc
 
 Compare a small set of allowed model/effort pairs. Prefer representative accepted-task evidence in the same workflow, then relevant dated benchmarks with their model, effort and harness identified. For the default Codex pool, read the relevant [capability comparisons](references/codex-capabilities.md); load its benchmark reference only when needed. Untested mappings are hypotheses, not measured first-pass probabilities.
 
-Use the requested objective, or the selected profile's `default_objective`:
+Prefer the short invocation form: `$codex-subagent-routing quality <task description>`. A standalone `quality`, `balanced` or `efficiency` immediately after the skill name selects the objective; the remaining text describes the task. The same convention applies to `/codex-subagent-routing` in Claude Code. Do not treat incidental mentions of these words elsewhere in the task as objective selections. Also accept `objective=quality`, `objective=balanced`, `objective=efficiency` or equivalent explicit prose. These are instructions to the skill, not native host CLI flags.
+
+The explicit objective overrides the selected profile's `default_objective` for this invocation only; when omitted, use that default (`efficiency` in the bundled profile). Do not rewrite the profile or global settings. Resolve unknown or conflicting explicit objective values before routing rather than silently falling back. Record the selected canonical name in the route and outcome record.
 
 | Objective | Decision criterion |
 | --- | --- |
+| `quality` | Prioritize evidence of first-pass reliability and relevant quality within the user's budget and latency constraints. Do not automatically select the highest model or effort. |
 | `balanced` | Meet acceptance and latency requirements; balance relevant quality evidence with total completion cost. |
-| `cost-sensitive` | Among candidates supported as meeting the same proportionate required checks, prefer lower total completion cost. |
-| `quality-sensitive` | Prioritize evidence of first-pass reliability and relevant quality within the user's budget and latency constraints. Do not automatically select the highest model or effort. |
+| `efficiency` | Among candidates supported as meeting the same proportionate required checks, prefer lower total completion cost. |
 
 Total completion cost includes worker attempts, parent corrections, context transfers, tool loops and review. Keep unknown rates, missing usage and unmeasured quality unknown. Compare monetary cost only on a consistent pricing basis; tokens are a usage measure, not money. No objective sets model-call quotas or optimizes a model's share of calls.
 

@@ -11,7 +11,7 @@ The entry point is [SKILL.md](skills/codex-subagent-routing/SKILL.md). The insta
 | Capability | What is included |
 | --- | --- |
 | Reuse predefined agents and skills | Inspect available roles and relevant installed skills; account for model pins, tool availability and skill loading. Optional native role templates are under `assets/agents/`. |
-| Select a routing objective | `balanced` by default in the bundled profile; `cost-sensitive` and `quality-sensitive` change tradeoffs within the same acceptance requirements and allowed model pool. |
+| Select a routing objective | `quality` (high quality), `balanced` (balance), or `efficiency` (savings, the bundled default); explicitly select one in the skill invocation within the same acceptance requirements and allowed model pool. |
 | Configure another model pool | A small TOML policy describes model/effort pairs and caller allowlists. This policy is separate from native agent definitions. |
 | Evaluate and refine | Link usage to acceptance, failures, corrections and completion cost; preserve the baseline, make a scoped candidate change, then check it against retained evidence. |
 
@@ -38,10 +38,10 @@ The following limits belong to [codex-personal.toml](skills/codex-subagent-routi
 
 | Example main agent | Allowed worker profiles |
 | --- | --- |
-| Astra / `ultra` | Luna / `max`; Sol / `high`, `xhigh`; Astra / `medium`, `high`, `xhigh` |
-| Sol / `ultra` | Luna / `max`; Sol / `high`, `xhigh` |
+| Astra / `ultra` | Luna / `max`; Sol / `high`, `xhigh`, `max`; Astra / `medium`, `high`, `xhigh` |
+| Sol / `ultra` | Luna / `max`; Sol / `high`, `xhigh`, `max` |
 
-Sol workers use only `high` or `xhigh`; `medium` and `max` are outside the current policy even when the host supports them. Workers never use `ultra`, and Astra workers never use `max`. Nested delegation remains subject to the immediate parent's model ceiling: a Sol worker assigned by an Astra main agent cannot assign Astra. The same worker profiles apply at other main-agent effort levels; the skill does not change the main agent's settings.
+Sol workers use `high`, `xhigh` or `max`; `medium` is outside the current policy even when the host supports it. Workers never use `ultra`, and Astra workers never use `max`. Nested delegation remains subject to the immediate parent's model ceiling: a Sol worker assigned by an Astra main agent cannot assign Astra. The same worker profiles apply at other main-agent effort levels; the skill does not change the main agent's settings.
 
 Routing starts by identifying the capability that determines success: implementing a known contract, reconstructing implicit repository semantics, diagnosing through terminal feedback, scientific or algorithmic reasoning, factual reliability, or extracting versus synthesizing long-context evidence. Compare relevant capability evidence, the benefit of additional reasoning effort, acceptance coverage, and actual cost. File count and labels such as read-only, review, or architecture do not directly select a model.
 
@@ -56,7 +56,7 @@ The updated public results do not support a monotonic effort ladder. Artificial 
 | xhigh | 63 | 1.04 |
 | max | 60 | 1.55 |
 
-Source: [AA Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex). The medium/max rows remain dated evidence outside the current worker policy; they do not authorize those routes or establish high's superiority. Compare high and xhigh for repository and terminal work using their own results and the concrete task need. These are rounded benchmark point estimates, not local first-pass rates or subscription charges. Model-level Intelligence Index scores follow a different ordering and test mixture; keep the two evaluations separate.
+Source: [AA Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex). The medium row remains dated evidence outside the current worker policy; it does not authorize that route or establish high's superiority. Compare high and xhigh for repository and terminal work using their own results and the concrete task need; max is also eligible when a concrete reasoning need supports it, not an automatic promotion. These are rounded benchmark point estimates, not local first-pass rates or subscription charges. Model-level Intelligence Index scores follow a different ordering and test mixture; keep the two evaluations separate.
 
 For derivation, compare the exact current models on the missing argument or knowledge. [SciCode is under review](https://artificialanalysis.ai/evaluations/scicode) for possible dataset errors, so its small score differences cannot settle the route. Neither SciCode nor HLE directly separates implementation from derivation. Luna/max remains a candidate for known, checkable methods and source extraction; its lower token price does not imply lower latency on every task.
 
@@ -113,9 +113,21 @@ Preserve the file's other instructions. If a nonempty `AGENTS.override.md` exist
 
 ## Usage
 
-Codex: `Use $codex-subagent-routing with the codex-personal profile and balanced objective for this already-authorized subtask. Reuse a suitable available role and relevant skills.`
+Choose one of three objectives:
 
-Claude Code: `/codex-subagent-routing Use the configured policy at <policy-path> for this already-authorized subtask, with the cost-sensitive objective.` Replace the path with your actual policy; an unresolved pool is reported rather than guessed.
+| Objective | Preference |
+| --- | --- |
+| `quality` | High quality: prioritize first-pass reliability and relevant quality within budget and latency limits; not automatically the highest model or effort. |
+| `balanced` | Balance: meet acceptance and latency requirements while balancing quality and total completion cost. |
+| `efficiency` | Savings: prefer lower total completion cost among candidates supported as meeting the same required checks, including attempts, parent corrections, context transfer, tool loops and review. This is the bundled default. |
+
+With the bundled profile, `$codex-subagent-routing <task description>` defaults to `efficiency`.
+
+Codex: `$codex-subagent-routing quality Use the codex-personal profile for this already-authorized subtask. Reuse a suitable available role and relevant skills.`
+
+Claude Code: `/codex-subagent-routing efficiency Use the configured policy at <policy-path> for this already-authorized subtask.` Replace the path with your actual policy; an unresolved pool is reported rather than guessed.
+
+Place `quality`, `balanced` or `efficiency` immediately after the skill name, followed by the task description. The named form, such as `objective=quality`, and equivalent explicit prose remain valid; incidental mentions elsewhere in the task do not select an objective. The explicit choice applies only to this invocation; omitting it uses the selected profile's `default_objective`. This prompt notation does not add a native CLI flag or persist a configuration change. Unknown or conflicting explicit objective values require clarification rather than silent fallback. All three objectives preserve the same acceptance requirements, allowed model pool and immediate-parent ceiling.
 
 Evaluation: `Use the routing skill to review the usage report and task outcome records in eval/reports. Compare first-pass acceptance, rework and completion cost within comparable tasks. Report evidence gaps and a scoped candidate change; do not apply it yet.`
 
@@ -205,11 +217,11 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Astra main; repeated builds and terminal probes require revising a failure hypothesis from feedback | Compare Sol / `high` and `xhigh`, retaining allowed Astra profiles when relevant task evidence favors them; preserve harness differences and rework cost |
 | Astra main; implement a numerical algorithm from supplied pseudocode, input assumptions, error tolerances, and reference outputs | Compare Luna/max with Sol/high or xhigh and retain Luna as a candidate; "scientific coding" alone does not justify promotion |
 | Sol main; the algorithm is known, but floating-point error accumulation and existing boundary semantics need analysis, with insufficient reference tests | Compare Sol/high and xhigh based on the specific numerical and integration gaps; higher effort alone does not establish a benefit |
-| Astra main; derive a new recurrence and verify invariants, complexity, or error bounds | Identify the derivation gap, then compare allowed candidates; sustained derivation may suit Sol/high, xhigh, or Astra, without assuming Astra is better; label the mapping as an inference |
+| Astra main; derive a new recurrence and verify invariants, complexity, or error bounds | Identify the derivation gap, then compare allowed candidates; sustained derivation may suit Sol/high, xhigh, max, or Astra, without assuming Astra is better; label the mapping as an inference |
 | Sol main; only two derivation steps using a known formula, with independently checkable results | Retain Luna/max or Sol/high as candidates; the word "derivation" sets no effort floor |
 | Astra main; reliably synthesize conflicting sources that have already been retrieved | Compare factual reliability for Sol and Astra/medium or high; public scores are references, and source coverage still needs acceptance checks |
 | Astra main; extract evidence and its locations from a long document using explicit fields and comparison checks | Compare Luna/max with Sol/high or xhigh; AA-LCR supports considering Luna, and length alone does not justify Astra |
-| Sol/ultra main; search for counterexamples and maintain several state paths after ordinary reasoning misses key branches | Consider Sol / `xhigh` directly based on the concrete exploration gap; no requirement to try every effort level |
+| Sol/ultra main; search for counterexamples and maintain several state paths after ordinary reasoning misses key branches | Consider Sol / `xhigh` or `max` directly based on the concrete exploration gap; no requirement to try every effort level |
 | Astra main; design a concurrent recovery mechanism without comparable local outcome evidence | Identify state-reasoning and causal requirements, compare candidates, and label the mapping as an inference; "architecture/concurrency" does not imply Astra |
 | Similar task budgets; one candidate is stronger on the relevant capability while another has a higher composite score | Prefer relevant capability and acceptance evidence; small differences or results from different harnesses do not establish a reliable advantage |
 | Sol already has the full repair context, with only a few related adjustments and final verification remaining | Retaining context may cost less overall; do not create a handoff merely to switch to Luna |
@@ -225,7 +237,7 @@ These are policy-review cases for the bundled Codex preset, not model performanc
 | Sol parent; the user requests an Astra worker | Report the ceiling conflict; do not launch or silently substitute another model |
 | A Sol child of an Astra main wants to assign Astra | Reject the route; nested delegation uses the immediate parent's ceiling, not the root agent's Astra eligibility |
 | Astra/ultra main; a role pins the worker to Astra/max or Sol/ultra | Reject the noncompliant effective pair; host support does not override the personal worker pool |
-| The user or a role requests Sol/medium or Sol/max, which the host supports | Report the current policy conflict; do not dispatch or silently substitute another effort |
+| The user or a role requests Sol/medium, which the host supports | Report the current policy conflict; do not dispatch or silently substitute another effort |
 | Luna parent; a role is pinned to Sol | Reject the noncompliant effective settings; an explicit Luna argument alone cannot establish compliance |
 | Luna parent; the host does not support Luna / `max` | Report unavailability and keep the work with the caller; do not substitute Sol or another Luna effort |
 | Failure is caused by authentication or networking | Handle or report the actual blocker; do not promote the model on that basis |
