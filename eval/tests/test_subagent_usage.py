@@ -7,10 +7,13 @@ import sys
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import subagent_usage
+import usage_data
 from usage_data import collect, make_report, parse_time, read_index, validate_prices
 from subagent_usage import main, parse_zone, render
 
@@ -22,6 +25,34 @@ def instant(value):
 def deeply_nested_json():
     depth = sys.getrecursionlimit() * 20
     return '{"ignored":' * depth + "0" + "}" * depth
+
+
+JSON_RECURSION_INPUT = '{"__json_recursion_test__": true}'
+
+
+def inject_json_recursion_error(monkeypatch, module):
+    real_json = module.json
+    target_bytes = JSON_RECURSION_INPUT.encode("utf-8")
+    injected_inputs = []
+
+    def loads(value, *args, **kwargs):
+        if value == JSON_RECURSION_INPUT or (
+            isinstance(value, bytes) and value.rstrip(b"\r\n") == target_bytes
+        ):
+            injected_inputs.append(value)
+            raise RecursionError("injected JSON recursion failure")
+        return real_json.loads(value, *args, **kwargs)
+
+    monkeypatch.setattr(
+        module,
+        "json",
+        SimpleNamespace(
+            loads=loads,
+            dumps=real_json.dumps,
+            JSONDecodeError=real_json.JSONDecodeError,
+        ),
+    )
+    return injected_inputs
 
 
 START = instant("2026-09-29T00:00:00+08:00")
@@ -361,13 +392,27 @@ def test_missing_log_and_partial_tail_are_visible(home):
     assert report["coverage"]["status"] == "partial"
 
 
-def test_deeply_nested_rollout_line_keeps_valid_records_and_strict_exit(home):
-    write(home, "child", [context(), response()])
+def test_json_recursion_error_in_rollout_keeps_records_and_strict_exit(
+    home, monkeypatch
+):
+    injected_inputs = inject_json_recursion_error(monkeypatch, usage_data)
+    write(home, "child", [context(), response(rid="before")])
     with (home / "child.jsonl").open("a", encoding="utf-8") as stream:
-        stream.write(deeply_nested_json() + "\n")
+        stream.write(JSON_RECURSION_INPUT + "\n")
+        stream.write(json.dumps(response(rid="after")) + "\n")
 
-    report = make_report(run(home))
-    assert report["totals"]["responses"] == 2
+    report = make_report(run(home), details=True)
+    assert report["totals"]["responses"] == 3
+    child_response_ids = {
+        row["response_id"]
+        for row in report["responses"]
+        if row["thread_id"] == "child"
+    }
+    assert child_response_ids == {
+        "before",
+        "after",
+    }
+    assert injected_inputs
     assert report["diagnostics"]["malformed_lines"] == 1
     assert report["coverage"]["status"] == "partial"
     assert (
@@ -388,18 +433,64 @@ def test_deeply_nested_rollout_line_keeps_valid_records_and_strict_exit(home):
     )
 
 
-def test_deeply_nested_index_source_preserves_unknown_ancestry(home):
+def test_real_deep_rollout_json_preserves_adjacent_valid_records(home, capsys):
+    write(home, "child", [context(), response(rid="before")])
+    with (home / "child.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(deeply_nested_json() + "\n")
+        stream.write(json.dumps(response(rid="after")) + "\n")
+
+    report = make_report(run(home), details=True)
+    child_responses = {
+        row["response_id"] for row in report["responses"] if row["thread_id"] == "child"
+    }
+    assert child_responses == {"before", "after"}
+    assert (
+        report["diagnostics"].get("malformed_lines", 0)
+        + report["diagnostics"].get("invalid_events", 0)
+        == 1
+    )
+    assert report["coverage"]["status"] == "partial"
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--timezone",
+                "+08:00",
+                "--as-of",
+                END.isoformat(),
+                "--strict",
+            ]
+        )
+        == 3
+    )
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_json_recursion_error_in_index_source_preserves_unknown_ancestry(
+    home, monkeypatch
+):
+    injected_inputs = inject_json_recursion_error(monkeypatch, usage_data)
     with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
-        db.execute("UPDATE threads SET source=? WHERE id='root'", (deeply_nested_json(),))
+        db.execute(
+            "UPDATE threads SET source=? WHERE id='root'",
+            (JSON_RECURSION_INPUT,),
+        )
 
     report = make_report(run(home), scope="all", details=True)
     root = next(row for row in report["responses"] if row["thread_id"] == "root")
     assert root["role"] == "unknown"
     assert root["root_thread_id"] is None
     assert report["diagnostics"]["unresolved_ancestry"] >= 1
+    assert injected_inputs
 
 
-def test_deeply_nested_session_source_preserves_unknown_ancestry(home):
+def test_json_recursion_error_in_session_source_preserves_unknown_ancestry(
+    home, monkeypatch
+):
+    injected_inputs = inject_json_recursion_error(monkeypatch, usage_data)
     with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
         db.execute("DELETE FROM thread_spawn_edges WHERE child_thread_id='child'")
         db.execute("UPDATE threads SET source=NULL WHERE id='child'")
@@ -407,7 +498,7 @@ def test_deeply_nested_session_source_preserves_unknown_ancestry(home):
         home,
         "child",
         [
-            event("session_meta", {"id": "child", "source": deeply_nested_json()}),
+            event("session_meta", {"id": "child", "source": JSON_RECURSION_INPUT}),
             context(),
             response(),
         ],
@@ -418,6 +509,7 @@ def test_deeply_nested_session_source_preserves_unknown_ancestry(home):
     assert child["role"] == "unknown"
     assert child["root_thread_id"] is None
     assert report["diagnostics"]["unresolved_ancestry"] >= 1
+    assert injected_inputs
 
 
 def test_root_and_model_filters(home):
@@ -724,9 +816,12 @@ def test_cli_range_csv_and_price_file(home, tmp_path, capsys):
     assert "gpt-6-luna" in out.out
 
 
-def test_cli_reports_deeply_nested_price_json_as_input_error(home, tmp_path, capsys):
+def test_cli_reports_price_json_recursion_error_as_input_error(
+    home, tmp_path, capsys, monkeypatch
+):
+    injected_inputs = inject_json_recursion_error(monkeypatch, subagent_usage)
     price_file = tmp_path / "prices.json"
-    price_file.write_text(deeply_nested_json(), encoding="utf-8")
+    price_file.write_text(JSON_RECURSION_INPUT, encoding="utf-8")
 
     assert (
         main(
@@ -744,6 +839,7 @@ def test_cli_reports_deeply_nested_price_json_as_input_error(home, tmp_path, cap
         == 2
     )
     assert "Prices JSON is too deeply nested" in capsys.readouterr().err
+    assert injected_inputs
 
 
 def test_fixed_timezone_is_dependency_free():
