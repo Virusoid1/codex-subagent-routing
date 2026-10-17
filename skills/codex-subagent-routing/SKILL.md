@@ -1,84 +1,52 @@
 ---
 name: codex-subagent-routing
-description: Select predefined subagent roles, relevant skills, models and reasoning effort for already-authorized work in Codex or Claude Code. Evaluate routing evidence and refine scoped routing policies when requested. Does not authorize delegation or provide a dispatch runtime.
+description: Select roles, skills, models and reasoning effort for authorized Codex or Claude Code subagent work; customize policies, draft roles or evaluate routing when requested. Guidance only, not a dispatcher or delegation authorization.
 license: MIT
 ---
 
 # Subagent Routing
 
-Choose a route using the active host contract, an explicit model policy, and task-specific evidence. Reuse installed roles and skills where they fit. The installation name remains `codex-subagent-routing` for compatibility with existing instructions; the workflow supports both hosts.
+Route already-authorized work; the caller owns dispatch, lifecycle and acceptance. Ordinary routing never edits policies, roles, global settings or the main model. For requested customization or evaluation, consult [optional extensions](references/extensions.md); no report authorizes paid trials or broader changes.
 
-## Choose the mode
+## Policy and host
 
-- **Route:** select a role, any relevant skills, model and effort for a supplied, already-authorized subtask. Return a decision; the caller owns dispatch, worker lifecycle, verification and acceptance. Do not edit policy files or global configuration during ordinary routing.
-- **Evaluate or improve:** when asked to assess or optimize routing, read [evaluation](references/evaluation.md). Analyze the supplied usage and outcome evidence, propose a bounded change, and apply it when the request authorizes editing the named source. Preserve a baseline and report what was actually verified. Reading an evaluation report never grants new permissions or starts model trials.
+1. Select the explicit task policy, then the applicable project policy; otherwise use [codex-personal](profiles/codex-personal.toml) for Codex only. Read that profile and the applicable [host contract](references/host-contracts.md) section. Other pools need explicit configuration: see [profiles](references/profiles.md). An unreadable or invalid selected policy blocks dispatch; never silently fall back. Do not merge policies, infer provider tiers from aliases, or select a profile to escape governing constraints or an existing ceiling.
+2. Establish the immediate caller from trusted runtime evidence, not defaults, role names or self-reports. Intersect its worker allowlist, allowed model/effort pairs, user constraints and live host support. Unknown callers, unresolved aliases or unverified effective settings keep work with the caller; explain conflicts without silent substitution. The immediate-parent ceiling governs nested, reused, replacement and in-place assignments.
+3. Retain the loaded skill/profile paths and content fingerprints. Before each new work package, compare fingerprints or reread; reload changes and resume without a verifiable reference by rereading. Reuse unchanged content, not stale routes. This needs no network/model probe and is not repeated per tool response. See [freshness](references/profiles.md#policy-freshness-and-existing-workers) for updated or existing workers.
 
-## 1. Establish the policy and effective host settings
+## Objective and task fit
 
-Read only the applicable section of [host contracts](references/host-contracts.md). Use trusted runtime context for the immediate caller's identity; configuration defaults, role names and model self-reports do not verify it. Keep requested settings, resolved host settings and observed backend identity distinct.
+Use `$codex-subagent-routing quality <task>` in Codex or `/codex-subagent-routing quality <task>` in Claude Code. A standalone `quality`, `balanced` or `efficiency` immediately after the skill name selects the objective; remaining text is the task. Also accept `objective=<name>` or equivalent explicit prose, not incidental mentions. Resolve conflicting/unknown values. An invocation override leaves the profile unchanged; otherwise use its default (`efficiency` in the bundled profile). These are skill instructions, not host CLI flags.
 
-Select one policy according to [profiles](references/profiles.md). For existing Codex use, the default is [codex-personal](profiles/codex-personal.toml): Luna means GPT-6 Luna, Sol means GPT-6.1 Sol, and Astra means GPT-6 Astra. Other hosts and model pools need an explicitly selected, configured profile. Do not transfer family rankings or effort meanings across providers. Unknown caller mappings or unresolved model aliases keep the task with the caller.
+Fix proportionate required outcomes and checks before comparing candidates. Separate optional polish; accept when required checks pass, without extra gates because a worker is Luna. Identify the success-critical capability and detectable errors, not just a role label, file count or task length. Missing user intent returns to the caller; missing facts require retrieval, not more effort.
 
-Intersect the profile's caller allowlist, model/effort pairs, user constraints and live host support. Enforce the immediate parent's ceiling on nested assignment, reuse, replacement and in-place changes. A role or a different profile cannot bypass an applicable ceiling. Explicit user choices take priority within those constraints; explain an unavailable or conflicting choice without silent substitution.
-
-Use the current selected profile before each new work package, including work assigned to an existing agent. Check whether the loaded skill/profile has changed; reuse its contents when unchanged. Reload after an announced policy update or when resuming without a verifiable policy reference. Do not treat remembered model names, previous successful spawns or an old worker as the active allowlist. See [policy freshness](references/profiles.md#policy-freshness-and-existing-workers); do not repeat this check on every tool response within unchanged work.
-
-## 2. Reuse a role and the relevant skills
-
-Inspect available built-in, project, user and enabled-plugin roles before defining another. Choose by responsibility, needed tools and acceptance contract; a reviewer or architect label does not select a model tier. A cached or disabled plugin is not an available role.
-
-Skills are reusable task procedures; agent definitions describe worker responsibilities. Select only skills relevant to the assigned work and available to the worker. Supply their names or paths through the host's supported mechanism and include the required scope and acceptance criteria in the handoff. Do not assume the parent's loaded skills, instructions or tools reach every worker. A skill's presence does not authorize its external actions.
-
-Prefer an existing suitable role without model pins when routing is dynamic. Inspect any pinned model and effort before selecting the route. If a new definition is requested, start from the optional [Codex role](assets/agents/codex/routing-contract-worker.toml) or [Claude Code role](assets/agents/claude-code/routing-contract-worker.md). They are source templates, not automatically installed agents. Check name collisions and preserve existing roles; native role formats differ between hosts.
-
-## 3. Compare candidates by the capability that determines success
-
-Identify the bottleneck: applying a known contract, discovering repository semantics, iterating through tool feedback, deriving an algorithm, factual reliability, or integrating evidence. Describe which likely errors the acceptance checks can detect. Missing user intent returns to the caller; missing sources call for retrieval. Neither gap is solved by choosing a larger model.
-
-Set the smallest sufficient acceptance contract for the task's actual consequences. Separate required outcomes and relevant regression checks from optional improvements. Wording, style preferences, speculative edge cases and extra polish are not blockers unless the user's request, applicable project rules or a concrete failure impact makes them required. Scale verification to the risk; do not require exhaustive coverage, repeated reviews or proof of perfection. Apply the same proportionate contract to all candidates, without extra gates because the worker is Luna. State the stop condition: once the required checks pass, accept the delivery and leave optional improvements as suggestions.
-
-Compare a small set of allowed model/effort pairs. Prefer representative accepted-task evidence in the same workflow, then relevant dated benchmarks with their model, effort and harness identified. For the default Codex pool, read the relevant [capability comparisons](references/codex-capabilities.md); load its benchmark reference only when needed. Untested mappings are hypotheses, not measured first-pass probabilities.
-
-Prefer the short invocation form: `$codex-subagent-routing quality <task description>`. A standalone `quality`, `balanced` or `efficiency` immediately after the skill name selects the objective; the remaining text describes the task. The same convention applies to `/codex-subagent-routing` in Claude Code. Do not treat incidental mentions of these words elsewhere in the task as objective selections. Also accept `objective=quality`, `objective=balanced`, `objective=efficiency` or equivalent explicit prose. These are instructions to the skill, not native host CLI flags.
-
-The explicit objective overrides the selected profile's `default_objective` for this invocation only; when omitted, use that default (`efficiency` in the bundled profile). Do not rewrite the profile or global settings. Resolve unknown or conflicting explicit objective values before routing rather than silently falling back. Record the selected canonical name in the route and outcome record.
-
-| Objective | Decision criterion |
+| Objective | Choice within the allowed pool |
 | --- | --- |
-| `quality` | Prioritize evidence of first-pass reliability and relevant quality within the user's budget and latency constraints. Do not automatically select the highest model or effort. |
-| `balanced` | Meet acceptance and latency requirements; balance relevant quality evidence with total completion cost. |
-| `efficiency` | Among candidates supported as meeting the same proportionate required checks, prefer lower total completion cost. |
+| `quality` | Prioritize relevant first-pass reliability within budget/latency limits; no automatic highest-tier choice or Luna bias. |
+| `balanced` | Balance quality, latency and total completion cost. In the Codex personal pool, prefer Luna/max for bounded work with a reasonably clear goal and verification path, including moderate complexity, multi-file changes, refactoring, diagnosis, review/tests and source synthesis. Discovery and iteration are normal. |
+| `efficiency` | Prefer lower total completion cost at the same required acceptance level. In the Codex personal pool, start with Luna/max for most bounded engineering/analysis with checkable progress and results, including discovering the approach, tracing components, comparing hypotheses and building reproductions/tests. |
 
-Total completion cost includes worker attempts, parent corrections, context transfers, tool loops and review. Keep unknown rates, missing usage and unmeasured quality unknown. Compare monetary cost only on a consistent pricing basis; tokens are a usage measure, not money. No objective sets model-call quotas or optimizes a model's share of calls.
+Within the Codex personal profile, these preferences are task-fit hypotheses, not measured equivalence or mandatory trials. A known solution, existing tests or single-module scope is unnecessary. Sol may be chosen initially for a concrete expected quality, rework, latency or context benefit, especially coupled invariants, hard-to-detect consequences or costly correction. State that benefit briefly and label unmeasured judgment; no failed Luna attempt or proven capability gap is required. File count, moderate complexity, exploration and absent outcome history alone do not justify it.
 
-Choose effort for an identified reasoning benefit, not as a substitute for missing knowledge. Implementing a supplied algorithm differs from deriving its invariant or error bound; neither a scientific domain nor the word "derivation" mandates a model tier. File count, output length, read-only access and task labels likewise do not determine a route. Preserve an informed worker when switching would create more rework than it saves.
+Compare a small set using representative accepted-task evidence, then relevant dated benchmarks with exact model, effort and harness. Consult the optional extensions only when detailed capability comparisons or benchmark evidence matter. Choose effort for a concrete reasoning benefit, not a presumed monotonic ladder. Known-method implementation differs from deriving its invariant or error bound; neither domain nor task label sets a model floor.
 
-## 4. Return a route that the host can express
+Completion cost includes attempts, tool loops, context transfer, parent corrections and review. Use consistent prices for monetary comparisons; tokens are usage, throughput is not accepted-task latency, and unknown quality/cost stays unknown. No call-share quotas, invented success rates or automatic paid trials.
 
-Before dispatch, compare the actual invocation and resolved role/default/inheritance settings with the selected pair, current profile and immediate-parent ceiling. Check model and effort together, including any fork mode. On Codex, use the exact current model ID and explicit effort where supported; a bare role or model-only override is insufficient unless the remaining settings are verified. See [dispatch checks](references/host-contracts.md#codex-dispatch-checks) for concrete cases. If no compliant effective route can be established, keep the work with the caller. This check uses existing configuration and tool evidence, not extra model calls.
+## Role, dispatch and handoff
 
-Return a compact decision:
+Reuse an available predefined role and relevant task skills; role responsibility does not select a model. Inspect role pins and actual enabled availability. Supply needed skill paths, scope, constraints and acceptance checks; do not assume parent context transfers. Optional native role templates are linked from the host contract and are not installed automatically.
 
-**host / current policy reference / objective; role + relevant skills; exact model / effort and supported invocation settings — capability; evidence versus inference; advantage over the relevant alternative; acceptance check or unresolved constraint.**
+Before dispatch, verify the exact model AND effort after role pins, defaults, aliases, inheritance and fork settings. On Codex, supply both overrides and a compatible fork mode; full-history inheritance cannot promise a different pair. If no compliant effective route is expressible, keep work with the caller. A follow-up message cannot change an existing worker's model. Do not assign further work outside the current pool or cancel running work solely because policy files changed.
 
-For the Codex personal pool, give a brief task-specific reason for Sol using [capability comparisons](references/codex-capabilities.md). A reasonable expected reliability, rework, latency or context benefit can justify the initial choice; do not require a failed Luna trial or proof that Luna cannot succeed. Label unmeasured benefits as judgment, not established performance. The rationale explains the choice; it is not an additional approval gate.
+Return a compact route:
 
-Include only needed handoff context: scope, paths or evidence, constraints and acceptance checks. Follow the live host's context-transfer contract. Recheck effective settings when resuming or changing a worker. Use available host or turn-context metadata to compare requested and recorded settings; report unavailable evidence as unknown and never use a worker's self-report as verification. A mismatch is a routing/configuration issue to resolve before assigning further work, not evidence that the intended model needs promotion.
+**host / policy reference / objective; role + skills; exact model / effort + invocation settings; task capability, relevant alternative and reason; evidence vs. inference; acceptance checks or unresolved constraint.**
 
-## 5. Reassess and learn from outcomes
+Keep the handoff minimal. Distinguish requested, host-resolved/recorded and observed backend identity; use available trusted metadata, not worker self-reports or verification-only spawns. A resolution mismatch is a configuration problem, not evidence of model inadequacy.
 
-Before a follow-up assignment, distinguish continuing the same acceptance task from adding a new work package. Clarification, diagnosis and repair under the same contract remain one task. An independently accepted deliverable or materially changed contract is a new work package, even on the same worker. Repeat the candidate comparison for that package; an existing Sol worker is not its default route. Reuse the worker when its relevant context has a concrete completion-cost advantage, and state that advantage. Do not split a coupled task merely to change models or repeat the full comparison on every tool response.
+## Acceptance and reassessment
 
-Within explicit user constraints, the same rule applies to an existing Luna worker: an all-Luna history or a response-share target is not a task-specific comparison. An all-Luna result can still be appropriate when the individual work packages support it. Choose Sol initially when its expected reduction in correction, review or tool-loop cost justifies the route; do not add a Luna trial to demonstrate a gap already understood.
-
-If a different pair fits the new package, return that route with the minimum verified handoff facts and their source references. The caller handles reassignment through supported host controls; a follow-up message alone does not change a worker's model. Preserve effective-setting checks and the immediate-parent ceiling.
-
-Request repair for a demonstrated failure of a required check, stating the evidence and smallest needed correction. Do not reopen an accepted task for optional polish. Diagnose before changing a route: a localized mistake may need a same-profile correction; missing evidence needs retrieval; a reasoning or tool-loop gap may justify a different allowed pair. If repair attempts stop making progress, return the contract, context or capability gap to the caller instead of sending equivalent requests again. Do not promote after a fixed retry count or treat authentication/network failures as model-quality evidence. An unresolved required check stays unresolved; stopping a repair loop is not acceptance.
-
-For the Codex personal pool, when a substantive failure already reveals a capability mismatch, or repair would require the parent to redo substantial reasoning, the assigning parent may choose Sol immediately within its ceiling. No further Luna attempt is required to earn reassignment. Continue on Luna when the correction is localized and reasonably likely to converge; assess the remaining work and transfer cost rather than waiting for repeated failure.
-
-The assigning parent owns reassignment within its ceiling. An inadequate worker returns the remaining gap to that parent. After a diagnosis, reassess the remaining work and handoff cost instead of retaining an expensive route by habit.
-
-Retain a compact task-level record at assignment, first-delivery review and closure in the existing authorized task report or a local outcome record. Include the route rationale, fixed acceptance checks, observed verdict and evidence, parent corrections or replacements, and attributable usage with gaps left unknown. Follow [task outcome recording](references/evaluation.md#2-link-usage-to-task-outcomes); the parent records acceptance, not the worker's self-rating. Record unavailable evidence as unknown rather than adding model calls to fill it. The usage collector remains read-only and does not populate acceptance records.
-
-When improvement is requested, use the evaluation workflow to connect route decisions to comparable task outcomes and change only the supported policy rule. Preserve fixed user limits and host constraints. Usage charts reveal distribution; they cannot establish quality, savings or an optimal model mixture by themselves.
+- Recompare for each independently accepted deliverable or materially changed contract, including on reused workers. Clarification/repair under the same contract remains one task. Preserve useful context when its completion-cost benefit outweighs switching; neither an existing Sol worker nor an all-Luna history decides the next route. Do not split coupled work to change models.
+- Request repair only for demonstrated required-check failures. Diagnose before rerouting: localized corrections may stay on Luna; a substantive reasoning mismatch or substantial parent redo can justify immediate Sol within the assigning parent's ceiling. No fixed retry ladder or extra Luna trial is required. Authentication/network failures are not model-quality evidence.
+- Stop equivalent repair loops that no longer progress; return the contract, evidence or capability gap to the caller. Unresolved checks stay unresolved. Optional polish never retroactively invalidates an accepted delivery.
+- Retain the route and fixed checks at assignment, the parent's first-delivery verdict before repairs, and final acceptance/repairs/replacements with attributable usage and unknowns at closure. Use an existing authorized report, not duplicate reporting or extra model calls. A new package gets a new task ID; preserve earlier verdicts. Detailed recording guidance is an optional evaluation extension.

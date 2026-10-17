@@ -14,17 +14,32 @@ Define proportionate required checks, optional improvements and the stop conditi
 
 ## 2. Link usage to task outcomes
 
-The repository's `eval/subagent_usage.py` can produce Codex usage JSON and offline charts. It is separate from the installed skill; locate the repository before referring to that script. Its JSON records model/effort, root/child usage and coverage. It does **not** measure quality, task acceptance, parent rework or every provider request. There is no Claude log reader in that collector; use explicitly supplied Claude evidence and retain its provenance rather than relabeling Codex totals.
+The local collector produces Codex usage JSON and offline charts. In a full installation it is `scripts/evaluation/subagent_usage.py`, relative to the installed skill; in the source checkout it is `eval/subagent_usage.py`. Minimal installation does not include it. Check the actual location before running anything. Its JSON records model/effort, root/child usage and coverage. It does **not** measure quality, task acceptance, parent rework or every provider request. There is no Claude log reader in that collector; use explicitly supplied Claude evidence and retain its provenance rather than relabeling Codex totals.
+
+### Run the installed collector
+
+Requires Python 3.10+ with only the standard library. The collector makes no network or model calls and does not modify source logs or policies. From the full installation's skill directory:
+
+```sh
+python scripts/evaluation/subagent_usage.py --help
+python scripts/evaluation/subagent_usage.py --start 2026-10-10 --end 2026-10-17 --timezone +08:00 --scope all --format json --output /absolute/local-reports/usage/2026-10/example-run/usage.json
+```
+
+Replace the example dates, timezone and output path with the authorized collection window and a new local destination (use a native absolute path on Windows). The start date is inclusive; the end is exclusive. Input defaults to `CODEX_HOME`, then `~/.codex`; use `--codex-home PATH` for another authorized local source. `--scope all` separates main threads, descendants and unresolved roles. Change `--format json` to `--format html` and choose a new `.html` filename for an offline chart. Existing output files are refused.
+
+Keep reports outside the installed skill and private by default. Do not collect data merely to verify installation; `--help`, synthetic fixtures and hash checks need no personal logs. The source checkout's `eval/README.md` documents additional filters and coverage limits. Installation alone does not authorize reading another user's data or running analysis.
 
 Establish which work a child-route change can affect before proposing a cost intervention. Separate child-worker usage, attributable parent correction/review, primary work outside that task, and unclassified activity. Parent cost belongs in completion cost only when linked to the task; expensive primary-model usage alone does not support changing worker preferences or claiming savings from doing so. This profile does not select or change the primary model.
 
 Keep supplied billing totals separate until their window, timezone, provider coverage and token definition are reconciled with the local report. A per-model bill or average cost per request is not a per-token price schedule: do not pass derived averages as `--prices`, allocate billed cost to root/child groups in proportion to requests or tokens, or price a replacement route from those averages. Such allocations hide different input/cache/output mixes and task mixes. Preserve descriptive billed totals and local usage side by side; full task cost stays unknown without the necessary pricing and attribution.
 
+Keep provider request success separate from task acceptance. A dashboard's `100%` is an unlabeled metric until its definition is known, not evidence of first-pass task success. Output tokens per second describe generation throughput, not assignment-to-acceptance latency; retain the measurement window, provider/model/effort and aggregation method when available. Do not infer throughput from token totals or substitute it for reasoning time, tool waits, parent work and repairs. A recent speed improvement can support a bounded routing hypothesis without proving equivalent quality or completion-cost savings.
+
 Separate route conformance from model performance before comparing outcomes. For an unexpected model/effort, inspect the policy loaded at assignment, explicit dispatch arguments, role/default/inheritance resolution, and the context attached to actual usage. Distinguish a stale or incompatible request from a host-resolution mismatch; evidence that a request was allowed by the host does not show compliance with the selected policy. Keep old-version and mixed-policy work separate rather than relabeling it as the new model. Usage under an unintended pair cannot validate or discredit the intended route.
 
 When grouping by main model, retain the root/child linkage and the main model in the relevant time window; flag mixed or unverified parent contexts. Separate recorded responses, spawn attempts, successful worker creation, active workers and accepted work packages. Initial-context rows without usage and repeated follow-ups are not model consumption or rework evidence. Differences between projects or task mixes are not a controlled comparison; an all-Luna cohort is neither a defect nor proof of savings by itself.
 
-Use [task-outcome.example.json](../assets/task-outcome.example.json) as a record shape for one bounded acceptance task, not one response or one thread. It is a synthetic blank example, not a measured result. Keep local records outside versioned skill content; in this repository use ignored `eval/reports/`.
+Use [task-outcome.example.json](../assets/task-outcome.example.json) as a record shape for one bounded acceptance task, not one response or one thread. It is a synthetic blank example, not a measured result. Keep local records outside versioned skill content. In this repository, use ignored `eval/reports/usage/YYYY-MM/RUN_ID/`, with task records in `outcomes/`; repository-only checks belong under `eval/reports/maintenance/YYYY-MM/RUN_ID/`. Follow the repository's `eval/docs/reports.md` when available. Keep frozen runs intact and use a new run ID for new evidence.
 
 During ordinary authorized work, keep these facts in the existing task report or a local record; no separate benchmark run or duplicate report is required:
 

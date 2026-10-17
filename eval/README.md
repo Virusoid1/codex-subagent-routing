@@ -1,25 +1,44 @@
 # Local subagent usage evaluation
 
-English | [Simplified Chinese](README.zh-CN.md)
-
 `subagent_usage.py` is a standalone, read-only analyzer of local Codex records. It separates child agents (including nested agents) from main threads, attributes recorded responses to model/effort pairs, and summarizes usage. It makes no network or model calls and does not change routing policy, settings, or sessions.
 
-This directory is repository tooling. It is not part of the installable skill or its distribution snapshot.
+This directory is the authoring source for evaluation tooling. A **full** skill installation copies only the six runtime files and assets listed in [the install manifest](../scripts/install-manifest.json) into `scripts/evaluation/` under the installed skill. A **minimal** installation excludes them. Tests, development dependencies, caches and local reports are never installed.
 
-## From usage to routing improvement
+Commands below run from the source checkout. For a full installation, replace `eval/subagent_usage.py` with `<installed-skill>/scripts/evaluation/subagent_usage.py`, and write reports to a new local directory outside the installed skill. The installed [evaluation guide](../skills/codex-subagent-routing/references/evaluation.md#run-the-installed-collector) includes a standalone example. Neither installation mode runs the collector automatically.
 
-The generic skill's [evaluation workflow](../skills/codex-subagent-routing/references/evaluation.md) combines these reports with explicit task acceptance, rework and completion-cost records. Copy the [outcome record template](../skills/codex-subagent-routing/assets/task-outcome.example.json) into ignored `eval/reports/` and replace its synthetic marker and unknown fields only with observed evidence. This is an agent-guided workflow, not a new CLI command or an automatic policy writer.
+## Contents
 
-The collector currently reads Codex records only. Claude Code evidence can be reviewed using the same task-level methodology, but needs a separate source; this script does not ingest Claude logs. Use comparable tasks and preserve failed attempts and parent corrections when judging cost. Usage shares alone never justify promoting or demoting a model.
+- [Quick start](#quick-start)
+- [Filter and export](#filter-and-export)
+- [Report layout and cleanup](docs/reports.md)
+- [Privacy and sharing](#privacy-and-sharing)
+- [Interpret results](#interpret-results)
+- [Collection and coverage](#collection-and-coverage)
+- [Price estimates](#optional-price-estimates)
+- [Development checks](#development-checks)
 
-## Run
+## Quick start
 
 Requires **Python 3.10+**. Runtime dependencies are all in the standard library. Run commands from the repository root:
 
 ```sh
 # Today in Shanghai time; UTC is the default when --timezone is omitted.
 python eval/subagent_usage.py --timezone +08:00
+```
 
+### Input and time zone
+
+The input directory defaults to `CODEX_HOME`, then `~/.codex`. Use `--codex-home PATH` for another local installation or a preserved dataset. The script chooses the highest numeric `state_<version>.sqlite`; an unsupported schema produces an explicit error rather than falling back silently to an older index.
+
+Use a trusted index: its rollout paths can be absolute or point outside the selected home, as preserved datasets may reference logs elsewhere. The selected home is not a file-read containment boundary. Detailed reports can include byte counts and hashes of those indexed files; see [Security and privacy](../SECURITY.md#boundaries).
+
+`--timezone` accepts `UTC`, a fixed offset such as `+08:00`, or an IANA name when timezone data is available. On Windows, fixed offsets work without installing `tzdata`. Use an IANA zone with installed timezone data when daylight-saving transitions matter.
+
+## Filter and export
+
+### Select dates, roles and models
+
+```sh
 # A specific day, excluding main threads.
 python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00
 
@@ -29,28 +48,30 @@ python eval/subagent_usage.py --start 2026-09-27 --end 2026-09-30 --timezone +08
 # Compare all thread roles, or filter one or more models.
 python eval/subagent_usage.py --timezone +08:00 --scope all
 python eval/subagent_usage.py --timezone +08:00 --scope root
-python eval/subagent_usage.py --timezone +08:00 --model gpt-6-luna --model gpt-6-sol
+python eval/subagent_usage.py --timezone +08:00 --model gpt-6-luna --model gpt-6.1-sol
 ```
 
-The input directory defaults to `CODEX_HOME`, then `~/.codex`. Use `--codex-home PATH` for another local installation or a preserved dataset. The script chooses the highest numeric `state_<version>.sqlite`; an unsupported schema produces an explicit error rather than falling back silently to an older index.
+### Save a summary or chart
 
-`--timezone` accepts `UTC`, a fixed offset such as `+08:00`, or an IANA name when timezone data is available. On Windows, fixed offsets work without installing `tzdata`. Use an IANA zone with installed timezone data when daylight-saving transitions matter.
-
-## Export and filter
+Keep each collection in `eval/reports/usage/YYYY-MM/RUN_ID/`. The examples below use a dated run; choose a new ID for each collection. Missing parent directories are created automatically. See [report layout and cleanup](docs/reports.md) for naming, comparison and retention rules.
 
 ```sh
-# Save a new summary report. Existing files are never overwritten.
-python eval/subagent_usage.py --timezone +08:00 --format json --output eval/reports/today.json
-python eval/subagent_usage.py --timezone +08:00 --format csv --output eval/reports/today.csv
+# Save summaries with both main and child usage. Existing files are never overwritten.
+python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00 --scope all --format json --output eval/reports/usage/2026-09/29-routing-01/usage.json
+python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00 --scope all --format csv --output eval/reports/usage/2026-09/29-routing-01/usage.csv
 
 # Compare main agents and subagents in a portable, interactive offline chart.
-python eval/subagent_usage.py --timezone +08:00 --format html --output eval/reports/agents.html
+python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00 --scope all --format html --output eval/reports/usage/2026-09/29-routing-01/usage.html
 
 # Initially use tokens excluding cached input, split by reasoning effort.
-python eval/subagent_usage.py --timezone +08:00 --format html --metric tokens --show-effort --output eval/reports/agents-effort.html
+python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00 --scope all --format html --metric tokens --show-effort --output eval/reports/usage/2026-09/29-routing-01/usage-effort.html
+```
 
+### Inspect a task or freeze collection
+
+```sh
 # Add response IDs, thread IDs, per-thread groups and input fingerprints.
-python eval/subagent_usage.py --timezone +08:00 --format json --details --output eval/reports/today-details.json
+python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00 --scope all --format json --details --output eval/reports/usage/2026-09/29-routing-01/usage-details.json
 
 # Restrict output to a known thread and its descendants.
 python eval/subagent_usage.py --timezone +08:00 --root-thread THREAD_ID --format json --details
@@ -78,11 +99,17 @@ Open the generated `.html` file in a modern browser. It contains its own data, J
 - An explicitly excluded role says **Not included**, rather than being presented as measured zero. Unclassified usage is reported outside the bars. Coverage gaps remain visible.
 - **Save chart as SVG** exports the current plot. The HTML itself retains the interactive selectors and full breakdown table.
 
+## Privacy and sharing
+
 HTML embeds aggregate metadata only, even if the Python renderer receives a detailed report. It does not embed thread IDs, response IDs, prices, or source paths. Model labels are treated as text; embedded JSON is escaped so labels cannot inject executable markup.
 
 Reports under `eval/reports/` are ignored by Git. Exports contain metadata, not prompts, messages, reasoning text, command output, credentials, or project paths. Detailed reports include correlation IDs, so keep them local unless sharing is intentional. The script refuses output inside Codex home or at an indexed log path, including a missing log, and uses exclusive file creation elsewhere.
 
-## What each metric means
+Before sharing reports or opening issues, read [SECURITY.md](../SECURITY.md). Even aggregate usage can be sensitive; use synthetic reproductions in public discussions.
+
+## Interpret results
+
+### Metric definitions
 
 | Metric | Definition |
 | --- | --- |
@@ -99,11 +126,23 @@ Input tokens already include cached input; output tokens already include reasoni
 
 The analyzer does not infer HTTP retry counts, successful dispatch counts, acceptance quality, first-pass success, parent rework, or cost savings from these metrics. A thread reused through several follow-ups is not several new dispatches. Call proportions are diagnostic observations, not routing quotas.
 
-## Evidence and completeness
+### Use reports to inform routing changes
+
+The generic skill's [evaluation workflow](../skills/codex-subagent-routing/references/evaluation.md) combines these reports with explicit task acceptance, rework and completion-cost records. Copy the [outcome record template](../skills/codex-subagent-routing/assets/task-outcome.example.json) into the run's `outcomes/` directory and replace its synthetic marker and unknown fields only with observed evidence. Keep these records in the ignored [report tree](docs/reports.md). This is an agent-guided workflow, not a new CLI command or an automatic policy writer.
+
+The collector currently reads Codex records only. Claude Code evidence can be reviewed using the same task-level methodology, but needs a separate source; this script does not ingest Claude logs. Use comparable tasks and preserve failed attempts and parent corrections when judging cost. Usage shares alone never justify promoting or demoting a model.
+
+## Collection and coverage
+
+### Read-only snapshot
 
 The analyzer opens the source index and its WAL only as read-only files. It copies them into an isolated system temporary directory outside Codex home, then re-reads the sources to verify matching metadata and content hashes. SQLite opens only this verified copy, checks its integrity, and reads `threads` and `thread_spawn_edges` in a read-only transaction (`mode=ro`, `query_only=ON`). Committed data still in the WAL is included; SQLite cannot create or update source-side WAL or shared-memory files. Temporary copies contain index metadata and are removed when the operation exits.
 
-If the index keeps changing, capture fails explicitly after three attempts. A present rollback journal also causes failure rather than an unsafe or incomplete read. Retry when the index is idle, or use a preserved database together with its WAL. The source field and rollout `session_meta` can supply missing parent edges. Unknown ancestors, multiple parents and cycles remain visible instead of being labeled as main agents.
+If the index keeps changing, capture fails explicitly after three attempts. A present rollback journal also causes failure rather than an unsafe or incomplete read. Retry when the index is idle, or use a preserved database together with its WAL.
+
+### Thread roles and context attribution
+
+The source field and rollout `session_meta` can supply missing parent edges. Unknown ancestors, multiple parents and cycles remain visible instead of being labeled as main agents.
 
 For each selected candidate log it captures a byte boundary, reads that prefix, and hashes it. It first collects context and response metadata, then joins `token_usage_record` to `turn_context` by **thread ID + turn ID**. This handles context records that arrive after usage records. The current model stored on the thread is never used to overwrite historical attribution. Contradictory contexts remain unknown; conflicting duplicate responses are excluded. Response records copied into another thread's inherited history are not counted there.
 
@@ -111,13 +150,15 @@ Contexts predating the thread's creation, or explicitly belonging to another thr
 
 `context_model` identifies the model in the local runtime context. A requested route, a runtime context and the backend actually served by a gateway are distinct evidence. This tool does not independently prove gateway model identity. Per-response usage records measure recorded responses; failures or retries without those records require provider or gateway evidence.
 
+### Candidate selection and coverage
+
 Default candidate selection uses the index's creation/update timestamps, then filters individual events by their actual timestamps. `--scan-all` avoids reliance on those time hints. Both modes cover **indexed local Codex logs only**: unindexed logs, other clients, direct API calls and remote-only sessions are outside coverage. Archived threads are included when their indexed logs are accessible.
 
 Older `token_count` events are cumulative/notification records and are never summed into request counts. A legacy-only thread makes coverage partial. Missing or unreadable logs, incomplete trailing lines, malformed usage, missing response IDs, unknown contexts and unresolved ancestry are also reported. Diagnostics cover scanned candidates before output filters; a narrow model or subtree filter does not hide collection problems elsewhere in the scanned data.
 
 `complete_for_indexed_candidates` means no detected gaps in the supported records scanned, not completeness against an account bill. Active files can change during collection: the per-file byte boundary and `--as-of` make the scope explicit, but they do not create an atomic snapshot of the whole machine. Use preserved inputs plus detailed fingerprints for repeatable audits.
 
-Exit codes:
+### Exit codes
 
 - `0`: report produced; inspect its coverage status when not using `--strict`.
 - `2`: invalid arguments, unsupported or unstable index, inaccessible input, or output failure.
@@ -139,9 +180,11 @@ Pass `--prices PATH` with your own model rates. All rates must use the same curr
 
 The formula is `(uncached_input * input_rate + cached_input * cached_rate + output * output_rate) / 1_000_000`. Unknown models stay unpriced. Responses with nonzero cache-write usage also remain unpriced because this version does not assume a cache-write billing rule. No pricing information is fetched automatically.
 
-## Development and verification
+## Development checks
 
 Tests use synthetic SQLite databases and rollout files, never your real Codex home:
+
+Use Python 3.10+ and Node.js 24+ for the following development checks. Node.js is only needed for the chart tests, not for the evaluator. Installing test dependencies does not require a Codex account or model API key. Prefer a virtual environment; see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ```sh
 python -m pip install -r eval/requirements-dev.txt

@@ -19,6 +19,11 @@ def instant(value):
     return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
+def deeply_nested_json():
+    depth = sys.getrecursionlimit() * 20
+    return '{"ignored":' * depth + "0" + "}" * depth
+
+
 START = instant("2026-09-29T00:00:00+08:00")
 END = instant("2026-09-30T00:00:00+08:00")
 
@@ -356,6 +361,65 @@ def test_missing_log_and_partial_tail_are_visible(home):
     assert report["coverage"]["status"] == "partial"
 
 
+def test_deeply_nested_rollout_line_keeps_valid_records_and_strict_exit(home):
+    write(home, "child", [context(), response()])
+    with (home / "child.jsonl").open("a", encoding="utf-8") as stream:
+        stream.write(deeply_nested_json() + "\n")
+
+    report = make_report(run(home))
+    assert report["totals"]["responses"] == 2
+    assert report["diagnostics"]["malformed_lines"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--timezone",
+                "+08:00",
+                "--as-of",
+                END.isoformat(),
+                "--strict",
+            ]
+        )
+        == 3
+    )
+
+
+def test_deeply_nested_index_source_preserves_unknown_ancestry(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute("UPDATE threads SET source=? WHERE id='root'", (deeply_nested_json(),))
+
+    report = make_report(run(home), scope="all", details=True)
+    root = next(row for row in report["responses"] if row["thread_id"] == "root")
+    assert root["role"] == "unknown"
+    assert root["root_thread_id"] is None
+    assert report["diagnostics"]["unresolved_ancestry"] >= 1
+
+
+def test_deeply_nested_session_source_preserves_unknown_ancestry(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute("DELETE FROM thread_spawn_edges WHERE child_thread_id='child'")
+        db.execute("UPDATE threads SET source=NULL WHERE id='child'")
+    write(
+        home,
+        "child",
+        [
+            event("session_meta", {"id": "child", "source": deeply_nested_json()}),
+            context(),
+            response(),
+        ],
+    )
+
+    report = make_report(run(home), scope="all", details=True)
+    child = next(row for row in report["responses"] if row["thread_id"] == "child")
+    assert child["role"] == "unknown"
+    assert child["root_thread_id"] is None
+    assert report["diagnostics"]["unresolved_ancestry"] >= 1
+
+
 def test_root_and_model_filters(home):
     assert make_report(run(home), scope="root")["totals"]["responses"] == 1
     assert make_report(run(home, root_thread="child"))["totals"]["responses"] == 2
@@ -399,6 +463,33 @@ def test_cli_exports_and_does_not_overwrite(home, tmp_path, capsys):
     args[-1] = str(home / "export.json")
     assert main(args) == 2
     assert not (home / "export.json").exists()
+
+
+def test_cli_creates_nested_report_output_parent(home, tmp_path):
+    target = tmp_path / "reports" / "usage" / "2026-10" / "run-id" / "usage.json"
+    assert not target.parent.exists()
+
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--timezone",
+                "+08:00",
+                "--as-of",
+                END.isoformat(),
+                "--format",
+                "json",
+                "--output",
+                str(target),
+            ]
+        )
+        == 0
+    )
+
+    assert json.loads(target.read_text())["totals"]["responses"] == 2
 
 
 def test_strict_mode_and_invalid_cli(home, capsys):
@@ -631,6 +722,28 @@ def test_cli_range_csv_and_price_file(home, tmp_path, capsys):
     out = capsys.readouterr()
     assert "Coverage:" in out.err
     assert "gpt-6-luna" in out.out
+
+
+def test_cli_reports_deeply_nested_price_json_as_input_error(home, tmp_path, capsys):
+    price_file = tmp_path / "prices.json"
+    price_file.write_text(deeply_nested_json(), encoding="utf-8")
+
+    assert (
+        main(
+            [
+                "--codex-home",
+                str(home),
+                "--date",
+                "2026-09-29",
+                "--as-of",
+                END.isoformat(),
+                "--prices",
+                str(price_file),
+            ]
+        )
+        == 2
+    )
+    assert "Prices JSON is too deeply nested" in capsys.readouterr().err
 
 
 def test_fixed_timezone_is_dependency_free():

@@ -1,0 +1,27 @@
+# Opt-in example, not an active default or native host configuration.
+# Copy outside the installed skill and explicitly select the copy.
+schema_version = 1
+id = "codex-project-custom"
+host = "codex"
+default_objective = "balanced"
+
+[[models]]
+id = "gpt-6-luna"
+efforts = ["max"]
+
+[[models]]
+id = "gpt-6.1-sol"
+efforts = ["high", "xhigh"]
+
+[[callers]]
+id = "gpt-6-luna"
+workers = ["gpt-6-luna"]
+
+[[callers]]
+id = "gpt-6.1-sol"
+workers = ["gpt-6-luna", "gpt-6.1-sol"]
+
+# Astra may remain the main agent without being available as a worker.
+[[callers]]
+id = "gpt-6-astra"
+workers = ["gpt-6-luna", "gpt-6.1-sol"]

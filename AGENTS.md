@@ -1,9 +1,12 @@
-# 维护范围
+# Maintenance Scope
 
-- 技能入口维护在 `skills/codex-subagent-routing/SKILL.md`；宿主规则、策略预设与评估流程放在同包的 references、profiles 和 assets 中，按需读取。保留安装名以兼容已有引用；技能及包内资源使用英语，README 提供英语主版与中文副版。
-- 维护通用子代理路由与基于证据的策略改进；可复用预定义角色和任务技能，不增加派发运行时、任务编排、工作区或通用开发流程。
-- Codex 个人模型策略与直接父代理上限保留在 `profiles/codex-personal.toml`；其他宿主必须明确配置模型池，不按别名推断跨供应商等级。宿主行为以当前工具合同为准。
-- 本仓库是编辑源，`agent-config` 只保留普通文件组成的分发快照；修改后刷新快照及安装副本，不创建链接。
-- 结构校验、规则审阅、文件分发与真实运行证据分别报告；不自行进行付费模型试验。
-- 用量采集保持独立只读。优化规则需要可比较任务的验收与完整成本证据，不把调用占比作为目标，不因普通路由自动修改技能。
-- 提交、推送和发布按用户明确授权执行。
+- Before authorized delegation, read and follow [codex-subagent-routing](skills/codex-subagent-routing/SKILL.md), using the user's objective or profile default. Keep the main agent unchanged, including Ultra; if compliant routing cannot be verified, keep work with the caller.
+- Maintain the entry point in `skills/codex-subagent-routing/SKILL.md`; keep conditional host, policy and evaluation detail in the package's references, profiles and assets. Preserve the installation name for compatibility. Keep runtime instructions concise and load references only when needed.
+- Use English for all published documentation and skill resources except the single Chinese companion, root `README.zh-CN.md`. Keep root `README.md` and that companion aligned. Put coding-agent installation guidance in `README_Agents.md`, outside the installed skill, and link it from both READMEs.
+- Maintain generic subagent routing and evidence-based policy improvement. Reuse predefined roles and task skills; do not add a dispatch runtime, task orchestration, workspace management or a general development workflow.
+- Keep the Codex personal model pool and immediate-parent ceilings in `profiles/codex-personal.toml`. Other hosts require explicit model pools; do not infer cross-provider tiers from aliases. Current tool contracts govern host behavior.
+- This repository is the authoring source. `agent-config` holds only ordinary-file distribution snapshots. After package changes, refresh the snapshot and installed copy; do not create links or overwrite unrelated changes.
+- Report structural checks, policy review, distribution consistency and live runtime evidence separately. Do not initiate paid model trials without authorization.
+- Usage collection stays independently read-only. Improvement claims require comparable acceptance and complete cost evidence; label unvalidated preferences accordingly. Do not optimize call shares or edit the skill during ordinary routing.
+- Organize local outputs by [the report layout](eval/docs/reports.md): `eval/reports/usage/YYYY-MM/RUN_ID/` for usage and outcome evidence, `eval/reports/maintenance/YYYY-MM/RUN_ID/` for repository checks, and `eval/reports/scratch/` for disposable work. Preserve frozen runs; use a new run ID for new evidence.
+- Commit, push and publish only with explicit user authorization. Keep OpenSpec and local evaluation reports untracked.

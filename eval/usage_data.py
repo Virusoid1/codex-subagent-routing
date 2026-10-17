@@ -84,7 +84,7 @@ def source_evidence(thread: Thread, source: Any) -> None:
         if source.startswith("{"):
             try:
                 source = json.loads(source)
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, RecursionError):
                 return
         else:
             thread.root_evidence |= source in ROOT_SOURCES
@@ -293,7 +293,7 @@ def collect(
                     continue
                 try:
                     event = json.loads(line)
-                except (json.JSONDecodeError, UnicodeDecodeError):
+                except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
                     diagnostics["malformed_lines"] += 1
                     continue
                 if not isinstance(event, dict) or not isinstance(

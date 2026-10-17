@@ -1,5 +1,43 @@
 __pycache__/
+*.py[cod]
+.venv/
+venv/
 .pytest_cache/
+.ruff_cache/
+node_modules/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
+
+# Local reports and browser artifacts, never publication inputs.
 eval/reports/
+playwright-report/
+test-results/
+
+# Local specifications, credentials and raw session data.
+openspec/
+.env
+.env.*
+!.env.example
+auth.json
+credentials.json
+service-account*.json
+.secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.jsonl
+*.log
+sessions/
+archived_sessions/
+
+# Workstation metadata.
+.DS_Store
+Thumbs.db

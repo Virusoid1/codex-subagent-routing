@@ -1,45 +1,40 @@
 # Host contracts
 
-Checked against official documentation on 2026-09-29. The live tool schema and applicable host version remain authoritative. Inspect only relevant model, effort, role and skill settings; exclude credentials and unrelated configuration from reports.
+Official documentation checked 2026-10-17; current tool schemas and installed host versions override this reference. Read only the applicable host section. Inspect relevant model/effort/role settings, not credentials or unrelated configuration.
 
 ## Codex
 
-Custom roles use standalone TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. A custom role's model/effort fields override dispatch settings. Before that layer, explicit spawn settings override agent defaults, then parent values. Selecting a model without an effort may use its default; a role that sets only the model can retain previously resolved effort. Check the resulting pair.
+Custom roles use TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. In TOML, `model` and `model_reasoning_effort` pins override resolved dispatch settings; before that layer, explicit spawn settings override `[agents]` defaults, then parent values. A model-only choice may inherit or default the effort: verify both. Live spawn surfaces can use different field names, so follow their current schemas for per-call settings.
 
-Where the active spawn tool supports `model` and `reasoning_effort`, set both. For a tool exposing `fork_turns`, use `none` plus a self-contained brief or a supported positive turn count when overriding settings; a full-history fork inherits settings and cannot promise a different routed profile. Do not assume another Codex surface exposes identical parameters.
+When supported, set `model` and `reasoning_effort` explicitly. With `fork_turns`, use `none` and a self-contained brief, or another live-schema-supported mode that permits overrides. Full-history forks inherit settings and cannot promise a different routed pair. Do not assume other Codex surfaces expose the same fields.
 
-Reuse existing roles. The optional [role template](../assets/agents/codex/routing-contract-worker.toml) leaves model and effort unpinned. Refer to required task skills in the brief and verify that their paths are accessible. Copying a skill or role file does not prove a new session loaded it.
+Reuse compatible roles. If the full package's role assets are present, the optional model/effort-unpinned Codex example is at `../assets/agents/codex/routing-contract-worker.toml`; it is not part of a minimal install. Supply accessible task-skill paths in the brief; copying definitions does not prove session loading.
 
-Source: [OpenAI Docs: subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents).
+Source: [OpenAI subagent documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents).
 
 ### Codex dispatch checks
 
-Use these checks after selecting a pair, immediately before the caller invokes the tool. They validate an authorized route; they do not authorize a spawn or select the model by role name.
+The concrete model/effort examples below use the bundled `codex-personal` policy. For an explicitly selected custom policy, check its allowed pairs with the same host, inheritance and verification rules.
 
-| Selected route or situation | Check against the live tool and selected profile |
+| Situation | Required check |
 | --- | --- |
-| Luna/max; current tool exposes `model`, `reasoning_effort` and `fork_turns` | Set `model="gpt-6-luna"`, `reasoning_effort="max"`, and `fork_turns="none"` or a supported positive turn count. Include the required brief and role fields. Do not inherit the parent's effort or use the model's unspecified default. |
-| Sol/high selected for repository reasoning | Set `model="gpt-6.1-sol"` and `reasoning_effort="high"` with a compatible fork mode; use `reasoning_effort="xhigh"` or `reasoning_effort="max"` when that is the selected route. Sol/medium remains outside the current personal profile even when supported by the host; never substitute `gpt-6-sol` from historical evidence. |
-| Reviewer/worker role supplied without model or effort | Resolve the role pins, agent defaults and inheritance. A role label alone does not establish the intended pair; supply supported explicit overrides or choose a compatible existing role. |
-| Selected role forces another pair, or full-history inheritance conflicts with the route | Use a compatible existing role/context mode or keep the task with the caller. Do not silently dispatch the conflicting pair or rewrite role/global settings as part of routing. |
-| Reusing a worker after a policy update or for a new package | Verify its effective pair is still allowed before any further assignment. A normal follow-up preserves the worker's settings unless a supported host control explicitly changes them. |
-
-Keep evidence levels separate. Configuration and tool arguments establish the requested/resolved route; returned host metadata or applicable turn context can establish recorded settings. A birth/initial-context entry with no matching usage does not establish consumption at that pair. None of these proves a gateway's actual served backend. Use metadata already available, preserve unknowns, and do not launch verification-only workers or poll every response to fill evidence gaps.
+| Luna/max with supported explicit overrides | `model="gpt-6-luna"`, `reasoning_effort="max"`, compatible fork mode such as `fork_turns="none"`; no inherited Ultra or unspecified effort. |
+| Sol route in the personal pool | `model="gpt-6.1-sol"` with the selected `high`, `xhigh` or `max`; never historical `gpt-6-sol` or policy-excluded medium. |
+| Bare role, model-only setting or pinned role | Resolve pins/defaults/inheritance; use a compatible role and explicit supported settings. If compliance cannot be established, retain work with the caller, without changing global settings. |
+| Existing worker or changed policy | Verify the effective pair before further assignment. A follow-up preserves settings unless a supported host control changes them. |
 
 ## Claude Code
 
-Custom roles use Markdown with YAML frontmatter in `.claude/agents/` or `~/.claude/agents/`. On current versions, model resolution normally follows invocation parameter, role model, `CLAUDE_CODE_SUBAGENT_MODEL`, then main model. Before 2.1.251 the environment variable took precedence. `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, available from 2.1.257, changes this behavior; forks and inherited skill contexts need separate checking.
+Custom roles use Markdown with YAML frontmatter in `.claude/agents/` or `~/.claude/agents/`. Current Claude Code documentation resolves subagent model in this order: per-invocation model, role `model`, `CLAUDE_CODE_SUBAGENT_MODEL`, then the main conversation's model. Before v2.1.251 the environment variable took precedence; `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` (v2.1.257+) suppresses per-invocation and role choices. When both variables are set, `CLAUDE_CODE_SUBAGENT_MODEL` supplies the forced model; with only the force variable, the main conversation's model is used except for the built-in Explore subagent. A Claude Code `agent.spawn` hook may also replace the per-invocation model. Check the installed version, provider, allowlist substitutions and active overrides.
 
-Inspect alias mappings and allowlist substitutions before treating a requested model as effective. Frontmatter `effort` can override inherited session effort, subject to model support. Do not invent a per-call effort field when the active tool does not expose one. Use a role with a verified compatible effort or a verified compliant inherited value; otherwise report the limitation. A per-subagent thinking toggle is not equivalent to effort.
+Resolve aliases and allowlist substitutions; never treat a family alias as a verified exact model ID. Role-frontmatter `effort` overrides session effort subject to model support, maximum-effort policy and the `CLAUDE_CODE_EFFORT_LEVEL` environment override. Claude Code documents a per-invocation `effort` parameter for non-fork subagents from v2.1.292; it overrides role effort but not that environment variable or maximum-effort policy. Use it only when the installed host and active tool schema expose it. Otherwise rely on verified compatible inherited or role settings, or report the limit; do not invent a field. Effort support and meaning vary by model, and a thinking toggle is not an effort level.
 
-Use the optional [role template](../assets/agents/claude-code/routing-contract-worker.md) only after resolving its effective settings. Available task skills can be named in the handoff; frontmatter `skills` can preload selected installed skills. Avoid preloading the whole catalog.
+If the full package's role assets are present, the optional model/effort-unpinned Claude example is at `../assets/agents/claude-code/routing-contract-worker.md`; it is not part of a minimal install. No ready-to-dispatch Claude model pool is bundled: use an explicitly selected policy with verified model/effort pairs and caller limits. Supply relevant skills in the brief or supported frontmatter `skills`; do not preload the entire catalog.
 
-Source: [Claude Code: subagents](https://code.claude.com/docs/en/sub-agents).
+Sources: [Claude Code subagents](https://code.claude.com/docs/en/sub-agents) and [model configuration](https://code.claude.com/docs/en/model-config).
 
 ## Evidence boundaries
 
-An agent catalog proves available definitions only for that catalog's scope. Installed plugins, enabled plugins, registered roles and running workers are different observations. Record the source and host version, not just a role count.
+A catalog proves definitions in its scope, not plugin enablement, registration or running workers. Roles cannot grant permissions or enforce a sandbox; do not enable plugins or rewrite/install host configuration as a routing side effect.
 
-Role text does not enforce a sandbox. Tool and permission controls stay with the host and user's settings. Do not enable plugins, rewrite global settings, weaken tool restrictions or install agent definitions as a side effect of route selection.
-
-An alias, configuration model string or worker self-report does not establish the backend served by a gateway. Preserve requested, resolved and observed values separately; unresolved conflicts are not evidence of a successful route.
+Dispatch arguments establish requested settings. Trusted host/turn metadata can establish recorded settings, not necessarily the gateway's served backend. Keep requested, resolved and observed identities separate. Aliases and worker self-reports are not backend proof; initial-context rows without matching usage are not consumption evidence. Preserve unknowns without verification-only workers or repeated polling.

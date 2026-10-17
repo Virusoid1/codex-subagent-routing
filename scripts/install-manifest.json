@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "files": [
+    {"source": "skills/codex-subagent-routing/SKILL.md", "target": "SKILL.md", "mode": "minimal"},
+    {"source": "skills/codex-subagent-routing/LICENSE", "target": "LICENSE", "mode": "minimal"},
+    {"source": "skills/codex-subagent-routing/profiles/codex-personal.toml", "target": "profiles/codex-personal.toml", "mode": "minimal"},
+    {"source": "skills/codex-subagent-routing/references/host-contracts.md", "target": "references/host-contracts.md", "mode": "minimal"},
+    {"source": "skills/codex-subagent-routing/references/profiles.md", "target": "references/profiles.md", "mode": "minimal"},
+    {"source": "skills/codex-subagent-routing/references/extensions.md", "target": "references/extensions.md", "mode": "minimal"},
+    {"source": "skills/codex-subagent-routing/references/codex-capabilities.md", "target": "references/codex-capabilities.md", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/references/benchmark-evidence.md", "target": "references/benchmark-evidence.md", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/references/evaluation.md", "target": "references/evaluation.md", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/references/customization.md", "target": "references/customization.md", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/references/configuration-guide.md", "target": "references/configuration-guide.md", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/references/host-support.md", "target": "references/host-support.md", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/profiles/codex-custom.example.toml", "target": "profiles/codex-custom.example.toml", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/assets/task-outcome.example.json", "target": "assets/task-outcome.example.json", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/assets/agents/codex/routing-contract-worker.toml", "target": "assets/agents/codex/routing-contract-worker.toml", "mode": "full"},
+    {"source": "skills/codex-subagent-routing/assets/agents/claude-code/routing-contract-worker.md", "target": "assets/agents/claude-code/routing-contract-worker.md", "mode": "full"},
+    {"source": "eval/subagent_usage.py", "target": "scripts/evaluation/subagent_usage.py", "mode": "full"},
+    {"source": "eval/index_snapshot.py", "target": "scripts/evaluation/index_snapshot.py", "mode": "full"},
+    {"source": "eval/usage_data.py", "target": "scripts/evaluation/usage_data.py", "mode": "full"},
+    {"source": "eval/usage_html.py", "target": "scripts/evaluation/usage_html.py", "mode": "full"},
+    {"source": "eval/assets/usage-report.html", "target": "scripts/evaluation/assets/usage-report.html", "mode": "full"},
+    {"source": "eval/assets/usage-chart.js", "target": "scripts/evaluation/assets/usage-chart.js", "mode": "full"}
+  ]
+}

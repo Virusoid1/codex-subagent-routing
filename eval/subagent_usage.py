@@ -202,11 +202,13 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("Report output must be outside Codex home")
             if target.exists():
                 raise ValueError("Report output already exists; choose a new filename")
-        prices = (
-            validate_prices(json.loads(args.prices.read_text(encoding="utf-8")))
-            if args.prices
-            else None
-        )
+        prices = None
+        if args.prices:
+            try:
+                price_data = json.loads(args.prices.read_text(encoding="utf-8"))
+            except RecursionError as exc:
+                raise ValueError("Prices JSON is too deeply nested") from exc
+            prices = validate_prices(price_data)
         snapshot = collect(
             home,
             start,

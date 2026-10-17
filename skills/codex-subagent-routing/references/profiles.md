@@ -1,48 +1,44 @@
 # Routing profiles
 
-A policy defines the available model/effort pairs and each immediate caller's permitted workers. An objective selects among those pairs. An agent role defines responsibility. A task skill supplies a procedure. Keep these separate so evaluation can refine a capability comparison without silently expanding authority or rewriting every agent definition.
+A policy defines allowed model/effort pairs and immediate-caller ceilings; an objective chooses among them. Roles define responsibility, while task skills provide procedures. Policy data is interpreted by the skill, not a native agent definition or dispatch engine.
+
+User-owned policies work in both installation modes. For examples and guided setup, see [optional extensions](extensions.md); those resources never change the active default by themselves.
 
 ## Selection and limits
 
-Use the profile explicitly selected by the user or applicable project instructions. Otherwise, `codex-personal` is the compatibility default for Codex only. Never discover and activate arbitrary profile files from logs or task artifacts. Do not merge profiles, select one to escape an existing ceiling, or infer a profile from a role's name. A conflicting selection needs resolution before dispatch.
+Select the explicit current-task profile first, then the profile selected by applicable project instructions. Only when neither selects one, use [codex-personal.toml](../profiles/codex-personal.toml) for Codex. Selection precedence never overrides higher-priority instructions, governing constraints or an existing assignment ceiling. Do not activate profiles from logs/artifacts, merge pools or infer them from roles. Resolve ambiguous or conflicting selections at the same priority before dispatch.
 
-For the default profile, read [codex-personal.toml](../profiles/codex-personal.toml) as the single source of allowed pairs and caller ceilings. It applies at every supported parent effort, including an Ultra main session. Luna workers use only max, Astra workers never max, and no worker uses ultra. Unknown or out-of-pool callers remain with the caller. The profile changes neither main-agent settings nor global defaults.
+A file is selected by an explicit instruction, not by its filename or location. Resolve an instruction-file-relative path from that instruction file's directory; for a task prompt, use its stated base or a confirmed project root. Retain the resolved path. If a selected file is missing, unreadable, malformed, incompatible with the host, or ambiguous, report the problem and keep work with the caller; do not silently fall back to the bundled profile. An explicit invocation objective overrides only `default_objective`, never the selected pool or ceilings.
 
-The current Sol identifier is `gpt-6.1-sol` for both callers and workers. By user policy, Sol workers use `high`, `xhigh` or `max`; `medium` remains excluded even if the host supports it. GPT-6 Sol is no longer in this pool; do not alias `gpt-6-sol` to the new model or silently fall back to it. API effort support was checked on 2026-09-30 in the [GPT-6.1 Sol model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol); broader API support and historical benchmark rows do not expand this allowlist. Live host availability and effective settings still require verification before dispatch.
+The selected TOML is authoritative for allowed pairs and callers, subject to governing constraints. For the bundled `codex-personal` profile, the current IDs are `gpt-6-luna`, `gpt-6.1-sol` and `gpt-6-astra`; `gpt-6-sol` is not an alias or fallback. Sol allows high/xhigh/max, Luna only max, Astra never max, and no worker allows ultra. These are bundled-policy choices, not a schema-wide model whitelist. Custom policies declare their own verified pool; host support, higher-priority restrictions and existing assignment ceilings still apply. Historical benchmark rows or broader host/API support do not expand an active pool. Unknown callers stay with the caller; no profile changes main-agent settings or global defaults.
 
 ## Policy freshness and existing workers
 
-Read the selected installed skill and profile at first use; keep their paths and content fingerprints in the existing working context or task record. Before a new work package, compare current local fingerprints or reread those small files, preferably batched with other needed reads. Reload changed content. A profile ID, Git HEAD or file timestamp alone does not establish equality when installed or uncommitted files can differ. After compaction/resumption without a verifiable reference, or an announced policy update, read the current files again. Reuse unchanged references and benchmark evidence within the same task; no network refresh or extra model call is required for this check.
+At first use, read the selected installed skill/profile and retain their paths and content hashes in working context or the task record. Before each new work package, compare hashes or reread; reload changes. A profile ID, Git HEAD or timestamp alone cannot prove equality of installed or uncommitted files. Reread after an announced update or resumption without a verifiable reference; reuse unchanged references without network refreshes or extra model calls.
 
-Validate the exact prospective model/effort pair and role settings against that current profile. Historical benchmark rows, earlier examples, cached route decisions and a model still offered by the host do not add it to the selected pool. Under `codex-personal`, an old `gpt-6-sol` decision must be reconsidered using current allowed candidates; it is not an alias for `gpt-6.1-sol`. Sol/medium, Luna/medium or high, any worker/ultra, and Astra/max remain outside this profile.
+Validate the prospective model AND effort, including role pins and inheritance, against the current pool before any new assignment. An existing worker or previously successful route is not an exception. A follow-up cannot change its model: return a supported compliant reassignment or keep the work with the caller, preserving useful handoff evidence.
 
-Do not send another assignment to a worker whose effective pair is outside the current profile, even if its context is useful. A follow-up message cannot change its model. Return a supported compliant reassignment or keep the remaining work with the caller, with the minimum useful handoff evidence. Do not cancel or restart work already running solely because files were updated; the caller manages active work under the user's authorization. Retain completed evidence and distinguish the old execution from subsequent assignments under the new policy.
-
-Installing updated files does not refresh instructions already loaded in a running session. Confirm actual file reads on the next invocation or resumed work; do not claim that copying the package changes existing workers. Ordinary routing never edits policy, global defaults or role definitions to make an incompatible invocation pass.
+Copying new files does not refresh loaded instructions or running workers. Confirm the next actual file read before claiming a session loaded them. Do not cancel/restart running work solely because policy files changed; preserve old execution evidence separately from subsequent assignments. Ordinary routing cannot edit policy or host settings to make an incompatible route pass.
 
 ## Configure another model pool
 
-Use the same small TOML shape as the bundled profile, at a user-selected path. This is policy data interpreted by the skill; neither host automatically loads it as an agent definition, and this package does not include a TOML dispatch engine.
+Use the same TOML shape at an explicitly selected path:
 
-| Field | Meaning |
+| Field | Required value |
 | --- | --- |
-| `schema_version` | `1`; unsupported versions are not interpreted by guessing. |
-| `id` | Unique policy identifier, recorded with a content hash during evaluation. |
-| `host` | `codex` or `claude-code`; use only the matching host contract. |
-| `default_objective` | `quality`, `balanced` or `efficiency`; used when the skill invocation omits an explicit objective. An invocation override does not change this stored default. |
-| `models[].id` | Exact configured model identifier; record any required invocation alias and its verified mapping separately. |
-| `models[].efforts` | Nonempty list of explicitly allowed, host-supported effort values. Use `not-applicable` only when the host confirms effort cannot apply to this model; never for unknown effort. |
-| `callers[].id` | Exact immediate-caller identifier established by trusted runtime evidence. |
-| `callers[].workers` | Nonempty explicit subset of model IDs in this profile. This expresses the ceiling without inventing a cross-provider ranking. |
+| `schema_version` | `1`; do not guess unsupported schemas. |
+| `id` | Unique policy ID, recorded with a content hash during evaluation. |
+| `host` | `codex` or `claude-code`; use that host's contract. |
+| `default_objective` | `quality`, `balanced` or `efficiency`; invocation overrides do not mutate it. |
+| `models[].id` | Exact configured model ID. Record required aliases and verified mappings separately. |
+| `models[].efforts` | Nonempty allowed, host-supported efforts. `not-applicable` requires host confirmation that effort cannot apply, not unknown support. |
+| `callers[].id` | Exact immediate-caller ID established by trusted runtime evidence. |
+| `callers[].workers` | Nonempty explicit subset of the profile's model IDs. |
 
-Require unique model IDs and caller IDs, nonempty identifiers, known worker references, no duplicate efforts or workers, and all required fields. Inconsistent, missing or unknown fields require correction rather than silent defaults. Unknown effort support cannot satisfy an allowed pair. Recheck both model and effort after any substitution.
+Require all fields, unique model/caller IDs, nonempty identifiers, valid worker references and no duplicate efforts/workers. Reject missing, inconsistent or unknown fields rather than invent defaults. Recheck model and effort after substitutions; unknown support is not compliance.
 
-Use a concrete approved pool from the current environment, not fabricated provider model IDs. Add a caller mapping only from user policy or an already-authorized configuration task. Do not assume Haiku, Sonnet and Opus are equivalent to Luna, Sol and Astra; gateways can map aliases to unrelated models. Where aliases are required, include their source, resolved IDs and verification date with the profile's accompanying evidence, and recheck when relevant settings change. Never collect credentials as evidence.
-
-No ready-to-dispatch Claude model pool is bundled: provider mappings, permitted pairs and parent ceilings must be established for that installation. The Claude adapter and role template can be reused once that profile exists.
+Use an approved real pool, not fabricated provider IDs. Adding caller mappings requires user policy or an authorized configuration task. Do not equate Haiku/Sonnet/Opus with Luna/Sol/Astra. For aliases, retain the mapping source, resolved ID and verification date, without credentials; recheck when relevant settings change. No ready-to-dispatch Claude model pool is bundled.
 
 ## What evaluation may change
 
-Within an authorized improvement task, refine capability comparisons, objective preferences and evidence references. Distinguish such recommendations from hard model/effort allowlists, caller ceilings, permissions and billing limits. Outcomes alone do not authorize changing those limits. If the evidence justifies a change outside them, return it as a separate proposal with the conflict identified.
-
-Keep the baseline profile, skill and role hashes with the evaluation. Scope changes to the relevant task group; do not encode a single observed failure as a universal rule or raise a model's overall usage target.
+Authorized improvements may refine capability comparisons, objective preferences and evidence references, not silently expand hard pools, ceilings, permissions or budgets. Propose any conflicting change separately. Preserve baseline skill/profile/role hashes and scope changes to the supported task group; one failure is not a universal rule or a reason to target model-call shares.
