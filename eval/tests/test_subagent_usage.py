@@ -5,7 +5,7 @@ import json
 import sqlite3
 import sys
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -330,7 +330,9 @@ def test_live_wal_commits_are_read_without_source_writes(home):
         db.commit()
         assert (home / "state_5.sqlite-wal").stat().st_size > 32
         before = source_hashes(home)
-        assert read_index(home)["child"].updated.timestamp() == updated
+        child_updated = read_index(home)["child"].updated
+        assert child_updated is not None
+        assert child_updated.timestamp() == updated
         assert source_hashes(home) == before
 
 
@@ -843,8 +845,8 @@ def test_cli_reports_price_json_recursion_error_as_input_error(
 
 
 def test_fixed_timezone_is_dependency_free():
-    assert parse_zone("-05:30").utcoffset(None).total_seconds() == -19800
-    assert parse_zone("+08:00").utcoffset(None).total_seconds() == 28800
+    assert parse_zone("-05:30").utcoffset(None) == timedelta(seconds=-19800)
+    assert parse_zone("+08:00").utcoffset(None) == timedelta(seconds=28800)
     with pytest.raises(ValueError):
         parse_time("2026-09-29")
 

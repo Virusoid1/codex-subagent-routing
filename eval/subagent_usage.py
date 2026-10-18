@@ -196,8 +196,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.format != "html" and (args.metric or args.show_effort):
             raise ValueError("--metric and --show-effort require --format html")
         home = args.codex_home.resolve()
-        if args.output:
-            target = args.output.resolve()
+        target: Path | None = args.output.resolve() if args.output else None
+        if target is not None:
             if target.is_relative_to(home):
                 raise ValueError("Report output must be outside Codex home")
             if target.exists():
@@ -217,7 +217,7 @@ def main(argv: list[str] | None = None) -> int:
             scan_all=args.scan_all,
             root_thread=args.root_thread,
         )
-        if args.output and any(
+        if target is not None and any(
             target == t.path.resolve() for t in snapshot.threads.values()
         ):
             raise ValueError(
@@ -236,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
             metric=args.metric or "responses",
             show_effort=args.show_effort,
         )
-        if args.output:
+        if target is not None:
             # Exclusive creation also protects indexed logs outside CODEX_HOME.
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("x", encoding="utf-8", newline="") as stream:

@@ -446,7 +446,7 @@ def _record_failure(
 ) -> None:
     _check_absolute_directory(destination.parent, "destination")
     _verify_destination_root(destination)
-    payload = {
+    payload: dict[str, str | bool] = {
         "mode": mode,
         "status": "failed",
         "error_type": type(error).__name__,
