@@ -41,7 +41,9 @@ When grouping by main model, retain the root/child linkage and the main model in
 
 Use [task-outcome.example.json](../assets/task-outcome.example.json) as a record shape for one bounded acceptance task, not one response or one thread. It is a synthetic blank example, not a measured result. Keep local records outside versioned skill content. In this repository, use ignored `eval/reports/usage/YYYY-MM/RUN_ID/`, with task records in `outcomes/`; repository-only checks belong under `eval/reports/maintenance/YYYY-MM/RUN_ID/`. Follow the repository's `eval/docs/reports.md` when available. Keep frozen runs intact and use a new run ID for new evidence.
 
-During ordinary authorized work, keep these facts in the existing task report or a local record; no separate benchmark run or duplicate report is required:
+During ordinary routing, retain the route, fixed acceptance checks, the parent's first-delivery verdict before repairs and final status in working context or an existing task record. Do not create tracking files/task IDs or collect usage solely for routing. Missing historical evidence remains unknown; do not reconstruct it as measured evidence.
+
+When evaluation is explicitly requested or applicable project instructions require persistent records, use the detailed record workflow below. Reuse an authorized task report or local record rather than creating duplicates; recording requirements do not authorize new trials or broader data access:
 
 | Moment | Evidence to retain |
 | --- | --- |
