@@ -32,10 +32,10 @@ Use the same TOML shape at an explicitly selected path:
 | `default_objective` | `quality`, `balanced` or `efficiency`; invocation overrides do not mutate it. |
 | `models[].id` | Exact configured model ID. Record required aliases and verified mappings separately. |
 | `models[].efforts` | Nonempty allowed, host-supported efforts. `not-applicable` requires host confirmation that effort cannot apply, not unknown support. |
-| `callers[].id` | Exact immediate-caller ID established by trusted runtime evidence. |
+| `callers[].id` | Exact immediate-caller model ID established by trusted runtime evidence; not a role name. |
 | `callers[].workers` | Nonempty explicit subset of the profile's model IDs. |
 
-Require all fields, unique model/caller IDs, nonempty identifiers, valid worker references and no duplicate efforts/workers. Reject missing, inconsistent or unknown fields rather than invent defaults. Recheck model and effort after substitutions; unknown support is not compliance.
+Require all fields; nonempty `models` and `callers` arrays; `schema_version` exactly `1`; `host` and `default_objective` from the values above; unique model/caller IDs; nonempty identifiers; valid worker references; and no duplicate efforts or workers. Reject missing, inconsistent or unknown fields rather than invent defaults. Recheck model and effort after substitutions; unknown support is not compliance.
 
 Use an approved real pool, not fabricated provider IDs. Adding caller mappings requires user policy or an authorized configuration task. Do not equate Haiku/Sonnet/Opus with Luna/Sol/Astra. For aliases, retain the mapping source, resolved ID and verification date, without credentials; recheck when relevant settings change. No ready-to-dispatch Claude model pool is bundled.
 

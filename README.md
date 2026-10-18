@@ -117,13 +117,13 @@ In the bundled Codex pool:
 - **Efficiency:** start with Luna for most bounded engineering and analysis, including building reproductions and tests.
 - **Quality:** compare reliability evidence without a Luna preference.
 
-Sol can be the initial choice when a concrete quality, rework, latency or context benefit justifies it. No failed Luna trial is required.
+Sol can be the initial choice when a concrete quality improvement, rework reduction, latency reduction or context benefit justifies it. No failed Luna trial is required.
 
 An objective overrides the profile default for that invocation only. It does not change permissions, acceptance criteria or the immediate parent's model ceiling.
 
 ## Customize routing
 
-For a Codex project-specific model pool or caller limits, Full mode includes `profiles/codex-custom.example.toml` as an inert example. Minimal mode does not include that template, but users can still create a policy outside the installed skill by following the [customization guide](skills/codex-subagent-routing/references/customization.md). Copy the example to the target project's `routing-policy.toml`, then edit documented fields. Neither installation mode creates or selects a project policy automatically. Keep the user-owned copy outside the installed skill and select it explicitly in a skill invocation or a short line in the project's existing `AGENTS.md` routing rule. The skill does not discover a policy by filename. Keep task-specific preferences in ordinary project instructions; do not add undocumented TOML fields.
+For a Codex project-specific model pool or caller limits, Full mode includes `profiles/codex-custom.example.toml` as an inert example and a [customization guide](skills/codex-subagent-routing/references/customization.md). Minimal mode includes neither, but existing user policies still work through the core [profile contract](skills/codex-subagent-routing/references/profiles.md). To author a new policy with the example and guide, use a full package or the trusted source checkout. Copy the example to the target project's `routing-policy.toml`, then edit documented fields. Neither installation mode creates or selects a project policy automatically. Keep the user-owned copy outside the installed skill and select it explicitly in a skill invocation or a short line in the project's existing `AGENTS.md` routing rule. The skill does not discover a policy by filename. Keep task-specific preferences in ordinary project instructions; do not add undocumented TOML fields.
 
 Native role files are separate from routing policies: a policy sets model/effort limits and caller ceilings, while a role describes a worker's responsibility and instructions. Full mode adds role templates and a [configuration guide](skills/codex-subagent-routing/references/configuration-guide.md); Minimal users can still create or customize user-owned native roles outside the skill. Templates are not registered or activated by installation.
 
@@ -141,7 +141,7 @@ The [Codex personal profile](skills/codex-subagent-routing/profiles/codex-person
 
 **Parent ceiling:** Luna can assign Luna; Sol can assign Luna or Sol; Astra can assign any model in this pool. Each nested assignment uses its immediate parent's limit.
 
-No worker uses `ultra`. The policy does not change the main agent's model or effort.
+No worker uses `ultra`. The policy does not change the main agent's model or effort. The bundled callers are `gpt-6-luna`, `gpt-6.1-sol` and `gpt-6-astra`; a main agent on another model needs a custom policy or keeps work with the caller.
 
 **Claude Code:** host guidance and a role template are included, but no ready-to-dispatch provider model pool. [Configure a matching profile](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool); do not infer provider mappings from aliases.
 

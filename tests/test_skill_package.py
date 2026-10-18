@@ -1,0 +1,453 @@
+"""Structural checks for the routing skill package and its installation manifest."""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+from html.parser import HTMLParser
+from urllib.parse import unquote, urlparse
+
+import pytest
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # pragma: no cover - Python 3.10
+    import tomli as tomllib
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = ROOT / "skills" / "codex-subagent-routing"
+MANIFEST = ROOT / "scripts" / "install-manifest.json"
+
+MINIMAL_FILES = {
+    "SKILL.md",
+    "LICENSE",
+    "profiles/codex-personal.toml",
+    "references/host-contracts.md",
+    "references/profiles.md",
+    "references/extensions.md",
+}
+
+EVALUATOR_TARGETS = {
+    "scripts/evaluation/subagent_usage.py",
+    "scripts/evaluation/index_snapshot.py",
+    "scripts/evaluation/usage_data.py",
+    "scripts/evaluation/usage_html.py",
+    "scripts/evaluation/assets/usage-report.html",
+    "scripts/evaluation/assets/usage-chart.js",
+}
+
+README_H2_PAIRS = (
+    ("Default routing", "默认路由策略"),
+    ("What is included", "项目包含什么"),
+    ("Automatic routing with AGENTS.md", "通过 AGENTS.md 自动使用路由"),
+    ("Quick start", "快速开始"),
+    ("Choose an objective", "选择目标"),
+    ("Customize routing", "自定义路由"),
+    ("Bundled model policy", "内置模型策略"),
+    ("Evaluate routing", "评估路由"),
+    ("Before you use it", "使用前须知"),
+    ("Documentation", "文档导航"),
+    ("License", "许可证"),
+)
+
+
+def markdown_without_fenced_code(text: str) -> str:
+    lines: list[str] = []
+    fence_char = ""
+    fence_length = 0
+    for line in text.splitlines():
+        if not fence_char:
+            opening = re.match(r" {0,3}(`{3,}|~{3,})", line)
+            if opening:
+                fence = opening.group(1)
+                fence_char = fence[0]
+                fence_length = len(fence)
+                lines.append("")
+                continue
+            lines.append(line)
+            continue
+
+        lines.append("")
+        closing = re.match(r" {0,3}(`{3,}|~{3,})[ \t]*$", line)
+        if closing and closing.group(1)[0] == fence_char and len(closing.group(1)) >= fence_length:
+            fence_char = ""
+            fence_length = 0
+    return "\n".join(lines)
+
+
+def markdown_link_targets_text(text: str) -> list[tuple[str, str]]:
+    text = markdown_without_fenced_code(text)
+    targets: list[tuple[str, str]] = []
+    for match in re.finditer(r"!?\[[^\]\n]*\]\(([^)\n]+)\)", text):
+        raw = match.group(1).strip()
+        if raw.startswith("<") and ">" in raw:
+            raw = raw[1 : raw.index(">")]
+        else:
+            raw = raw.split(maxsplit=1)[0]
+        parsed = urlparse(raw)
+        if parsed.scheme or parsed.netloc:
+            continue
+        path = unquote(parsed.path)
+        fragment = unquote(parsed.fragment)
+        if path or fragment:
+            targets.append((path, fragment))
+    return targets
+
+
+def package_files() -> set[str]:
+    return {path.relative_to(PACKAGE).as_posix() for path in PACKAGE.rglob("*") if path.is_file()}
+
+
+def manifest_entries() -> list[dict[str, str]]:
+    payload = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    assert payload["version"] == 1
+    return payload["files"]
+
+
+def local_markdown_links_text(text: str) -> list[str]:
+    return [path for path, _ in markdown_link_targets_text(text) if path]
+
+
+def local_markdown_links(path: Path) -> list[str]:
+    return local_markdown_links_text(path.read_text(encoding="utf-8"))
+
+
+def _heading_slug(title: str) -> str:
+    title = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", title)
+    title = re.sub(r"`([^`]*)`", r"\1", title)
+    title = re.sub(r"<[^>]+>", "", title)
+    title = html.unescape(title).lower()
+    title = re.sub(r"[^\w -]", "", title, flags=re.UNICODE).replace("_", "")
+    return title.strip().replace(" ", "-")
+
+
+class _HTMLAnchorParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.anchors: set[str] = set()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for name, value in attrs:
+            if value is not None and (name == "id" or (tag == "a" and name == "name")):
+                self.anchors.add(value)
+
+
+# Match repository ATX headings and single-line quoted HTML IDs, not general Markdown.
+def markdown_anchor_ids(text: str) -> set[str]:
+    visible_text = markdown_without_fenced_code(text)
+    html_parser = _HTMLAnchorParser()
+    html_parser.feed(visible_text)
+    html_parser.close()
+    anchors = html_parser.anchors
+    used_heading_ids: set[str] = set()
+    for line in visible_text.splitlines():
+        heading = re.match(r" {0,3}#{1,6}[ \t]+(.+?)[ \t]*$", line)
+        if not heading:
+            continue
+        title = re.sub(r"[ \t]+#+[ \t]*$", "", heading.group(1)).strip()
+        slug = _heading_slug(title)
+        if not slug:
+            continue
+
+        anchor = slug
+        suffix = 0
+        while anchor in used_heading_ids:
+            suffix += 1
+            anchor = f"{slug}-{suffix}"
+        used_heading_ids.add(anchor)
+        anchors.add(anchor)
+    return anchors
+
+
+def assert_markdown_links_resolve(doc: Path) -> None:
+    for target_path, fragment in markdown_link_targets_text(doc.read_text(encoding="utf-8")):
+        resolved = (doc.parent / target_path).resolve() if target_path else doc.resolve()
+        assert resolved.is_file(), f"{doc}: {target_path}"
+        if fragment and resolved.suffix.lower() in {".md", ".html", ".htm"}:
+            anchors = markdown_anchor_ids(resolved.read_text(encoding="utf-8"))
+            assert fragment in anchors, f"{doc}: missing anchor #{fragment} in {resolved}"
+
+
+def markdown_h2s_text(text: str) -> list[str]:
+    headings = []
+    for line in markdown_without_fenced_code(text).splitlines():
+        match = re.match(r" {0,3}##[ \t]+(.+?)[ \t]*$", line)
+        if match:
+            heading = re.sub(r"[ \t]+#+[ \t]*$", "", match.group(1)).strip()
+            headings.append(heading)
+    return headings
+
+
+def assert_readme_h2_pairs(english: str, chinese: str) -> None:
+    english_headings = markdown_h2s_text(english)
+    chinese_headings = markdown_h2s_text(chinese)
+    expected_english = [pair[0] for pair in README_H2_PAIRS]
+    expected_chinese = [pair[1] for pair in README_H2_PAIRS]
+    assert len(english_headings) == len(chinese_headings) == len(README_H2_PAIRS)
+    assert english_headings == expected_english
+    assert chinese_headings == expected_chinese
+
+
+def frontmatter(path: Path) -> dict[str, str]:
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert lines[0] == "---"
+    end = lines.index("---", 1)
+    values: dict[str, str] = {}
+    for line in lines[1:end]:
+        if ":" in line:
+            key, value = line.split(":", 1)
+            values[key.strip()] = value.strip()
+    return values
+
+
+def test_skill_frontmatter_has_required_fields() -> None:
+    metadata = frontmatter(PACKAGE / "SKILL.md")
+    description = metadata["description"]
+
+    assert metadata["name"] == "codex-subagent-routing"
+    assert description
+    assert len(description) <= 1024
+    assert "<" not in description and ">" not in description
+    assert "Codex" in description and "Claude Code" in description
+    assert "delegation authorization" in description
+    # Keep the plain scalar safe; quick_validate.py remains the full YAML check.
+    assert ": " not in description
+    assert " #" not in description
+
+
+def test_manifest_covers_package_files_and_modes() -> None:
+    entries = manifest_entries()
+    targets = [entry["target"] for entry in entries]
+
+    assert len(targets) == len(set(targets))
+    assert set(targets) == package_files() | EVALUATOR_TARGETS
+    assert {entry["target"] for entry in entries if entry["mode"] == "minimal"} == MINIMAL_FILES
+    assert {
+        entry["target"] for entry in entries if entry["mode"] == "full"
+    } == set(targets) - MINIMAL_FILES
+    for entry in entries:
+        assert (ROOT / entry["source"]).is_file(), entry["source"]
+
+
+def test_minimal_local_links_stay_in_minimal_package() -> None:
+    pending = [PACKAGE / "SKILL.md"]
+    seen: set[str] = set()
+    linked_files: set[str] = set()
+
+    while pending:
+        path = pending.pop()
+        relative = path.relative_to(PACKAGE).as_posix()
+        if relative in seen:
+            continue
+        seen.add(relative)
+        for target in local_markdown_links(path):
+            resolved = (path.parent / target).resolve()
+            assert resolved.is_relative_to(PACKAGE.resolve()), target
+            assert resolved.is_file(), target
+            linked = resolved.relative_to(PACKAGE).as_posix()
+            assert linked in MINIMAL_FILES, linked
+            linked_files.add(linked)
+            if resolved.suffix == ".md":
+                pending.append(resolved)
+
+    assert seen | linked_files == {
+        "SKILL.md",
+        "profiles/codex-personal.toml",
+        "references/host-contracts.md",
+        "references/profiles.md",
+        "references/extensions.md",
+    }
+
+
+def test_personal_policy_matches_documented_pool() -> None:
+    policy = tomllib.loads(
+        (PACKAGE / "profiles" / "codex-personal.toml").read_text(encoding="utf-8")
+    )
+    models = {model["id"]: model["efforts"] for model in policy["models"]}
+    callers = {caller["id"]: caller["workers"] for caller in policy["callers"]}
+
+    assert policy["schema_version"] == 1
+    assert policy["id"] == "codex-personal"
+    assert policy["host"] == "codex"
+    assert policy["default_objective"] == "efficiency"
+    assert models == {
+        "gpt-6-luna": ["max"],
+        "gpt-6.1-sol": ["high", "xhigh", "max"],
+        "gpt-6-astra": ["medium", "high", "xhigh"],
+    }
+    assert "gpt-6-sol" not in models
+    assert callers == {
+        "gpt-6-luna": ["gpt-6-luna"],
+        "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-sol"],
+        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"],
+    }
+    assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
+    assert all(worker in models for workers in callers.values() for worker in workers)
+
+
+def test_example_policy_is_inert_and_caller_only_astra() -> None:
+    example = tomllib.loads(
+        (PACKAGE / "profiles" / "codex-custom.example.toml").read_text(encoding="utf-8")
+    )
+    models = {model["id"]: model["efforts"] for model in example["models"]}
+    callers = {caller["id"]: caller["workers"] for caller in example["callers"]}
+
+    assert example["schema_version"] == 1
+    assert example["id"] != "codex-personal"
+    assert example["host"] == "codex"
+    assert example["default_objective"] == "balanced"
+    assert models == {
+        "gpt-6-luna": ["max"],
+        "gpt-6.1-sol": ["high", "xhigh"],
+    }
+    assert "gpt-6-astra" in callers
+    assert "gpt-6-astra" not in models
+    assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
+    assert all(worker in models for workers in callers.values() for worker in workers)
+
+
+def test_readmes_show_policy_ids_and_aligned_structure() -> None:
+    readmes = [ROOT / "README.md", ROOT / "README.zh-CN.md"]
+    texts = [path.read_text(encoding="utf-8") for path in readmes]
+
+    for model_id in ("gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"):
+        assert all(model_id in text for text in texts)
+    assert all("efficiency" in text for text in texts)
+    assert all("ultra" in text for text in texts)
+    assert_readme_h2_pairs(texts[0], texts[1])
+    # The first link is the language switch; the remaining local targets align.
+    assert local_markdown_links_text(texts[0])[1:] == local_markdown_links_text(texts[1])[1:]
+
+
+@pytest.mark.parametrize("change", ["substitute", "reorder"])
+def test_readme_h2_check_rejects_equal_count_changes(change: str) -> None:
+    english = [pair[0] for pair in README_H2_PAIRS]
+    chinese = [pair[1] for pair in README_H2_PAIRS]
+    if change == "substitute":
+        english[0] = "Unexpected section"
+    else:
+        english[0], english[1] = english[1], english[0]
+
+    assert len(english) == len(chinese) == len(README_H2_PAIRS)
+    with pytest.raises(AssertionError):
+        assert_readme_h2_pairs(
+            "\n".join(f"## {heading}" for heading in english),
+            "\n".join(f"## {heading}" for heading in chinese),
+        )
+
+
+def test_markdown_link_targets_keep_paths_fragments_and_decode_percent_escapes() -> None:
+    text = """
+[same page](#quick%20start)
+[other page](guide%20notes.md#custom%20id)
+[path only](plain.md)
+[external](https://example.com/page#ignored)
+[mail](mailto:team@example.com#ignored)
+"""
+
+    assert markdown_link_targets_text(text) == [
+        ("", "quick start"),
+        ("guide notes.md", "custom id"),
+        ("plain.md", ""),
+    ]
+
+
+def test_markdown_anchor_ids_ignore_fenced_examples_and_number_duplicate_headings() -> None:
+    text = """
+```markdown
+# Not a target
+<a id="also-not-a-target"></a>
+```
+# Real Heading
+## Repeat
+## Repeat
+<a id="custom id"></a>
+"""
+
+    assert markdown_anchor_ids(text) == {
+        "real-heading",
+        "repeat",
+        "repeat-1",
+        "custom id",
+    }
+
+
+def test_heading_slug_uses_github_case_and_whitespace_rules() -> None:
+    assert _heading_slug("Two  spaces") == "two--spaces"
+    assert _heading_slug("Two\tspaces") == "twospaces"
+    assert _heading_slug("Straße") == "straße"
+
+
+def test_markdown_link_validator_rejects_missing_same_document_anchor(tmp_path: Path) -> None:
+    doc = tmp_path / "same.md"
+    doc.write_text("# Existing\n[missing](#not-here)\n", encoding="utf-8")
+
+    with pytest.raises(AssertionError, match="not-here"):
+        assert_markdown_links_resolve(doc)
+
+
+def test_markdown_link_validator_rejects_missing_cross_document_anchor(tmp_path: Path) -> None:
+    source = tmp_path / "source.md"
+    target = tmp_path / "target.md"
+    source.write_text("[missing](target.md#not-here)\n", encoding="utf-8")
+    target.write_text("# Present\n", encoding="utf-8")
+
+    with pytest.raises(AssertionError, match="not-here"):
+        assert_markdown_links_resolve(source)
+
+
+def test_markdown_link_validator_rejects_data_id_as_an_anchor(tmp_path: Path) -> None:
+    doc = tmp_path / "data-id.md"
+    doc.write_text('<span data-id="not-an-anchor"></span>\n[bad](#not-an-anchor)\n', encoding="utf-8")
+
+    with pytest.raises(AssertionError, match="not-an-anchor"):
+        assert_markdown_links_resolve(doc)
+
+
+def test_markdown_link_validator_accepts_double_space_heading_anchor(tmp_path: Path) -> None:
+    doc = tmp_path / "double-space.md"
+    doc.write_text("## Two  spaces\n[correct](#two--spaces)\n", encoding="utf-8")
+
+    assert_markdown_links_resolve(doc)
+
+
+def test_markdown_link_validator_accepts_supported_local_targets(tmp_path: Path) -> None:
+    source = tmp_path / "source.md"
+    guide = tmp_path / "guide notes.md"
+    source.write_text(
+        """# Quick Start
+## Repeated
+## Repeated
+<a id="custom id"></a>
+[same](#quick-start)
+[duplicate](#repeated-1)
+[explicit](#custom%20id)
+[cross](guide%20notes.md#details-1)
+[path only](guide%20notes.md)
+[external](https://example.com/missing#ignored)
+""",
+        encoding="utf-8",
+    )
+    guide.write_text("# Details\n## Details\n", encoding="utf-8")
+
+    assert_markdown_links_resolve(source)
+
+
+def test_public_markdown_local_links_resolve() -> None:
+    docs = [
+        ROOT / "README.md",
+        ROOT / "README.zh-CN.md",
+        ROOT / "README_Agents.md",
+        ROOT / "CONTRIBUTING.md",
+        ROOT / "SECURITY.md",
+        ROOT / "AGENTS.md",
+        ROOT / "eval" / "README.md",
+        ROOT / "eval" / "docs" / "reports.md",
+        *sorted(PACKAGE.rglob("*.md")),
+    ]
+
+    for doc in docs:
+        assert_markdown_links_resolve(doc)

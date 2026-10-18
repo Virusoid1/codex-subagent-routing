@@ -4,7 +4,7 @@ Official documentation checked 2026-10-17; current tool schemas and installed ho
 
 ## Codex
 
-Custom roles use TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. In TOML, `model` and `model_reasoning_effort` pins override resolved dispatch settings; before that layer, explicit spawn settings override `[agents]` defaults, then parent values. A model-only choice may inherit or default the effort: verify both. Live spawn surfaces can use different field names, so follow their current schemas for per-call settings.
+Custom roles use TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. Precedence, highest to lowest: role TOML `model` and `model_reasoning_effort` pins, explicit spawn settings, `[agents]` defaults, parent values. A model-only choice may inherit or default the effort: verify both. Live spawn surfaces can use different field names, so follow their current schemas for per-call settings.
 
 When supported, set `model` and `reasoning_effort` explicitly. With `fork_turns`, use `none` and a self-contained brief, or another live-schema-supported mode that permits overrides. Full-history forks inherit settings and cannot promise a different routed pair. Do not assume other Codex surfaces expose the same fields.
 

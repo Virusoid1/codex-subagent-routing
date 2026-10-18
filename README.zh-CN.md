@@ -117,13 +117,13 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 - **节省档：** 多数有界工程与分析任务从 Luna 开始，包括建立复现和补充测试。
 - **高质量档：** 根据可靠性证据比较，不带 Luna 优先偏好。
 
-当具体的质量、返工、延迟或上下文收益足以支持选择时，可以直接使用 Sol，不必先让 Luna 失败一次。
+当具体的质量提升、返工减少、延迟降低或上下文收益足以支持选择时，可以直接使用 Sol，不必先让 Luna 失败一次。
 
 显式目标只覆盖本次调用的默认值，不改变权限、验收标准或直接父代理的模型上限。
 
 ## 自定义路由
 
-如果 Codex 项目需要单独的模型池或调用者上限，Full 模式包含一个未激活的示例 `profiles/codex-custom.example.toml`。Minimal 模式不包含该模板，但用户仍可参考[自定义指南](skills/codex-subagent-routing/references/customization.md)，在已安装技能包之外创建策略。可将示例复制到目标项目的 `routing-policy.toml`，再修改文档规定的字段。两种安装模式都不会自动创建或选择项目策略。请将用户自己的策略副本放在已安装技能包之外，并在技能调用中显式指定，或在项目现有的 `AGENTS.md` 路由规则中增加一条简短说明。技能不会按文件名自动发现策略。任务偏好应写在普通项目指令中，不要添加未文档化的 TOML 字段。
+如果 Codex 项目需要单独的模型池或调用者上限，Full 模式包含一个未激活的示例 `profiles/codex-custom.example.toml` 和一份[自定义指南](skills/codex-subagent-routing/references/customization.md)。Minimal 模式两者都不包含；已有用户策略仍可通过核心[策略契约](skills/codex-subagent-routing/references/profiles.md)使用。若要借助示例和指南新建策略，请使用 Full 包或可信源码检出。可将示例复制到目标项目的 `routing-policy.toml`，再修改文档规定的字段。两种安装模式都不会自动创建或选择项目策略。请将用户自己的策略副本放在已安装技能包之外，并在技能调用中显式指定，或在项目现有的 `AGENTS.md` 路由规则中增加一条简短说明。技能不会按文件名自动发现策略。任务偏好应写在普通项目指令中，不要添加未文档化的 TOML 字段。
 
 原生角色文件与路由策略分开：策略规定模型/档位限制和调用者上限，角色描述子代理的职责和指令。Full 模式额外提供角色模板和[配置指南](skills/codex-subagent-routing/references/configuration-guide.md)；Minimal 模式仍可在技能包外创建或自定义用户自己的原生角色。安装模板不会注册或激活角色。
 
@@ -141,7 +141,7 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 
 **父代理上限：** Luna 只能派发 Luna；Sol 可派发 Luna 或 Sol；Astra 可派发此模型池中的任意模型。每一层嵌套派发都受直接父代理的上限约束。
 
-子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。
+子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。内置调用者是 `gpt-6-luna`、`gpt-6.1-sol` 和 `gpt-6-astra`；其他主代理模型需要自定义策略，否则任务留在调用方。
 
 **Claude Code：** 项目提供宿主指引与角色模板，但未内置可直接派发的供应商模型池。请先[配置匹配的策略](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool)，不要从别名推断供应商映射。
 
