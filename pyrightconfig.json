@@ -1,4 +1,5 @@
 {
   "exclude": ["eval/reports/**"],
-  "ignore": ["eval/reports/**"]
+  "ignore": ["eval/reports/**"],
+  "pythonVersion": "3.10"
 }

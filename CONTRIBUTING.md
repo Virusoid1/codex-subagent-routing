@@ -60,7 +60,7 @@ python -m pyright
 node --test eval/tests/chart.test.cjs
 ```
 
-The two coverage gates stay separate: each suite fails below its own 80% threshold. The PyPI `pyright` package downloads its own Node runtime on first use; the chart tests still need Node.js 24+.
+The two coverage gates stay separate: each suite fails below its own 80% threshold. Running `pytest` without a path collects both suites through `testpaths`; the optional browser module is skipped when Playwright is not installed. The PyPI `pyright` package downloads its own Node runtime on first use; the chart tests still need Node.js 24+.
 
 ### 3. Run browser checks when relevant
 
