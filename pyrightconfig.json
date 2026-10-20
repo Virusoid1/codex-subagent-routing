@@ -1,3 +1,4 @@
 {
+  "exclude": ["eval/reports/**"],
   "ignore": ["eval/reports/**"]
 }

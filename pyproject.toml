@@ -1,0 +1,13 @@
+# Tool configuration only. The two test suites and their coverage gates stay
+# independent and are invoked explicitly in CI and CONTRIBUTING.md.
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests", "eval/tests"]
+
+[tool.ruff]
+target-version = "py310"
+extend-exclude = ["eval/reports"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

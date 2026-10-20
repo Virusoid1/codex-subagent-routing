@@ -1,0 +1,5 @@
+# Lint and type-check tools for the source checkout. Not part of a skill install.
+ruff>=0.15,<0.16
+pyright>=1.1.411,<1.2
+# Keeps the Python <3.11 tomli fallback import resolvable for pyright.
+tomli>=2

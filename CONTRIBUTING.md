@@ -48,14 +48,19 @@ If activation is unavailable, replace `python` below with `.venv/bin/python` or 
 
 ### 2. Run the offline checks
 
-Install and run the offline Python and Node checks:
+Install and run the offline Python, lint, type and Node checks:
 
 ```sh
 python -m pip install -r eval/requirements-dev.txt
+python -m pip install -r eval/requirements-tools.txt
 python -m pytest tests -q --cov=scripts --cov-report=term-missing --cov-fail-under=80
 python -m pytest eval/tests -q --ignore=eval/tests/test_usage_browser.py --cov=usage_data --cov=subagent_usage --cov=usage_html --cov=index_snapshot --cov-report=term-missing --cov-fail-under=80
+python -m ruff check .
+python -m pyright
 node --test eval/tests/chart.test.cjs
 ```
+
+The two coverage gates stay separate: each suite fails below its own 80% threshold. The PyPI `pyright` package downloads its own Node runtime on first use; the chart tests still need Node.js 24+.
 
 ### 3. Run browser checks when relevant
 
@@ -67,7 +72,7 @@ python -m playwright install chromium
 python -m pytest eval/tests/test_usage_browser.py -q
 ```
 
-On Linux, Chromium may need system packages; use Playwright's `install --with-deps chromium` only where you are authorized to install them. [CI](.github/workflows/ci.yml) defines Windows and Linux Python jobs, Node chart checks, and a separate Chromium job. Local results do not establish that these hosted jobs have passed.
+On Linux, Chromium may need system packages; use Playwright's `install --with-deps chromium` only where you are authorized to install them. [CI](.github/workflows/ci.yml) defines Windows and Linux Python jobs, a lint/type-check job, Node chart checks, and a separate Chromium job. Local results do not establish that these hosted jobs have passed.
 
 ## Before publishing
 
