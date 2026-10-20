@@ -6,7 +6,12 @@ A skill that helps **Codex or Claude Code choose suitable subagents for each tas
 
 When your main coding agent delegates implementation, investigation or review, this skill guides which role, task skills, model and reasoning effort to use. The aim is to balance result quality, time and total completion cost, including retries and work the main agent has to redo.
 
-For example, you can keep an Ultra main agent for the overall task while routing suitable subtasks to Luna or Sol, or using Astra when justified and allowed. Workers still have to meet the task's acceptance criteria. This is useful if you already delegate coding work and want explicit routing choices rather than relying only on inherited settings.
+**Highlights**
+
+- **Task-specific choices:** `quality`, `balanced` and `efficiency` guide model/effort selection without changing the main agent, including Ultra.
+- **Lightweight by default:** a Markdown skill with no extra routing service; start minimal, add evaluation and setup resources with Full.
+- **Custom policies and roles:** manage model/effort limits and native role instructions separately, without automatic activation.
+- **Local evaluation:** inspect Codex usage offline; assess routing with acceptance, rework and total cost, not call-share targets.
 
 [Default routing](#default-routing) | [What is included](#what-is-included) | [Automatic routing](#automatic-routing-with-agentsmd) | [Quick start](#quick-start) | [Objectives](#choose-an-objective) | [Customize routing](#customize-routing) | [Documentation](#documentation)
 
