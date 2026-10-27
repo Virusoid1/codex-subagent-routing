@@ -19,12 +19,14 @@ When your main coding agent delegates implementation, investigation or review, t
 
 For Codex, when no custom policy is selected:
 
-- **`efficiency` is the default objective.** Start with Luna `max` for most bounded, checkable work, without lowering the required acceptance standard. `balanced` also favors Luna for suitable tasks.
-- **Sol or Astra can be selected when justified and allowed.** Sol does not require a failed Luna attempt first; choose for a concrete expected quality, rework, latency or context benefit.
+- **`efficiency` is the default objective.** Prefer Terra `high` for bounded coding and investigation, including new features, cross-file changes, refactoring and tests. Retain Luna `max` for straightforward extraction, mechanical edits and repeatable tasks with cheap checks. `balanced` uses the same starting preference.
+- **Choose effort and larger models for a concrete benefit.** Terra `medium` remains suitable for simpler writing or visual/computer-use tasks; `xhigh`/`max` need a specific reasoning benefit and comparison with Sol. Sol or Astra can be selected directly when justified and allowed, without a failed lower-model attempt.
 - **The main agent stays unchanged, including Ultra.** Workers respect the immediate parent's model limits and do not use Ultra.
 - **Minimal and Full use the same routing policy.** Full adds evaluation and customization resources, not different defaults.
 
 See [objectives](#choose-an-objective) and [allowed model/effort pairs](#bundled-model-policy) for details. A selected custom policy replaces these defaults; Claude Code requires an explicitly configured model pool.
+
+Terra is the profile's higher-capability alternative to Luna. The `high` coding default is a user-selected preference; official guidance starts at `medium`. [Evidence checked 2026-10-27](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) does not establish measured local quality, latency or savings.
 
 ## What is included
 
@@ -118,11 +120,11 @@ The routing skill itself needs no API key, Python, Node.js or background service
 
 In the bundled Codex pool:
 
-- **Balanced:** prefer Luna for bounded, checkable work, including moderate complexity and discovery.
-- **Efficiency:** start with Luna for most bounded engineering and analysis, including building reproductions and tests.
-- **Quality:** compare reliability evidence without a Luna preference.
+- **Balanced:** prefer Terra/high for bounded coding and investigation, including moderate complexity and discovery.
+- **Efficiency:** use the same Terra coding preference; retain Luna/max for straightforward, repeatable work and Terra/medium for simpler writing or visual tasks.
+- **Quality:** compare relevant reliability evidence without a lower-model preference.
 
-Sol can be the initial choice when a concrete quality improvement, rework reduction, latency reduction or context benefit justifies it. No failed Luna trial is required.
+Sol can be the initial choice for coupled invariants, difficult causal reasoning or costly correction. No failed lower-model trial is required. Terra/xhigh or max needs a specific reasoning benefit and comparison with Sol; higher effort is not automatically better.
 
 An objective overrides the profile default for that invocation only. It does not change permissions, acceptance criteria or the immediate parent's model ceiling.
 
@@ -141,12 +143,13 @@ The [Codex personal profile](skills/codex-subagent-routing/profiles/codex-person
 | Worker model | Allowed effort |
 | --- | --- |
 | Luna (`gpt-6-luna`) | `max` |
+| Terra (`gpt-6.1-terra`) | `medium`, `high`, `xhigh`, `max` |
 | Sol (`gpt-6.1-sol`) | `high`, `xhigh`, `max` |
 | Astra (`gpt-6-astra`) | `medium`, `high`, `xhigh` |
 
-**Parent ceiling:** Luna can assign Luna; Sol can assign Luna or Sol; Astra can assign any model in this pool. Each nested assignment uses its immediate parent's limit.
+**Parent ceiling:** Luna can assign Luna; Terra can assign Luna or Terra; Sol can assign Luna, Terra or Sol; Astra can assign any model in this pool. Each nested assignment uses its immediate parent's limit. This ceiling is a policy choice, not a universal performance ranking.
 
-No worker uses `ultra`. The policy does not change the main agent's model or effort. The bundled callers are `gpt-6-luna`, `gpt-6.1-sol` and `gpt-6-astra`; a main agent on another model needs a custom policy or keeps work with the caller.
+No worker uses `ultra`. The policy does not change the main agent's model or effort. The bundled callers are `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.1-sol` and `gpt-6-astra`; a main agent on another model needs a custom policy or keeps work with the caller.
 
 **Claude Code:** host guidance and a role template are included, but no ready-to-dispatch provider model pool. [Configure a matching profile](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool); do not infer provider mappings from aliases.
 

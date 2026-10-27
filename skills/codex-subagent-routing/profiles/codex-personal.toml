@@ -9,6 +9,10 @@ id = "gpt-6-luna"
 efforts = ["max"]
 
 [[models]]
+id = "gpt-6.1-terra"
+efforts = ["medium", "high", "xhigh", "max"]
+
+[[models]]
 id = "gpt-6.1-sol"
 efforts = ["high", "xhigh", "max"]
 
@@ -22,9 +26,13 @@ id = "gpt-6-luna"
 workers = ["gpt-6-luna"]
 
 [[callers]]
+id = "gpt-6.1-terra"
+workers = ["gpt-6-luna", "gpt-6.1-terra"]
+
+[[callers]]
 id = "gpt-6.1-sol"
-workers = ["gpt-6-luna", "gpt-6.1-sol"]
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"]
 
 [[callers]]
 id = "gpt-6-astra"
-workers = ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"]
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]

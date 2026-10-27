@@ -275,14 +275,16 @@ def test_personal_policy_matches_documented_pool() -> None:
     assert policy["default_objective"] == "efficiency"
     assert models == {
         "gpt-6-luna": ["max"],
+        "gpt-6.1-terra": ["medium", "high", "xhigh", "max"],
         "gpt-6.1-sol": ["high", "xhigh", "max"],
         "gpt-6-astra": ["medium", "high", "xhigh"],
     }
     assert "gpt-6-sol" not in models
     assert callers == {
         "gpt-6-luna": ["gpt-6-luna"],
-        "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-sol"],
-        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"],
+        "gpt-6.1-terra": ["gpt-6-luna", "gpt-6.1-terra"],
+        "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"],
+        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"],
     }
     assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
     assert all(worker in models for workers in callers.values() for worker in workers)
@@ -313,7 +315,7 @@ def test_readmes_show_policy_ids_and_aligned_structure() -> None:
     readmes = [ROOT / "README.md", ROOT / "README.zh-CN.md"]
     texts = [path.read_text(encoding="utf-8") for path in readmes]
 
-    for model_id in ("gpt-6-luna", "gpt-6.1-sol", "gpt-6-astra"):
+    for model_id in ("gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"):
         assert all(model_id in text for text in texts)
     assert all("efficiency" in text for text in texts)
     assert all("ultra" in text for text in texts)

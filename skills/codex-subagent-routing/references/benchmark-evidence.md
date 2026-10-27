@@ -1,10 +1,27 @@
 # Capability evidence for routing
 
+## Terra evidence checked 2026-10-27
+
+The personal profile now includes `gpt-6.1-terra` at medium/high/xhigh/max, above Luna and below Sol in its explicit caller ceilings. This is a routing policy, not an official universal ranking. Existing benchmark tables below remain dated 2026-09-30; they have not been refreshed or relabeled as Terra results.
+
+| Source checked | Established fact | Routing use and limit |
+| --- | --- | --- |
+| [Terra model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-terra) | API supports none/low/medium/high/xhigh/max; medium is the default. | The live host must support the chosen pair. API support alone proves no Codex dispatch or effort-specific quality. |
+| [GPT-6 guide](https://developers.openai.com/api/docs/guides/latest-model) | Recommends starting Terra at medium, adding effort when quality warrants the added time/tokens. | Coding defaults to high here by user preference, not because a measured high-over-medium advantage was found. |
+| [Model selection](https://developers.openai.com/api/docs/guides/model-selection) | Recommends Terra for visual/computer-use tasks, concise writing and scoped code fixes, with verifiable outcomes. | Bounded new features, cross-file work and refactoring are provisional task-fit extensions, not reported benchmark wins. |
+| [Model catalog](https://developers.openai.com/api/docs/models) | Standard input/output USD per million tokens: Luna 0.10/0.50, Terra 1/5, Sol 2/10. | Terra is half Sol's and ten times Luna's uncached input/output unit prices. These exclude cache, reasoning-volume, tools, retries and parent work; they are not subscription billing or accepted-task costs. |
+
+No matched Codex-harness Terra/Luna/Sol comparison across reasoning efforts, local acceptance rate or complete completion-cost evidence was established from the consulted documentation. This is a bounded official-documentation review, not an exhaustive benchmark survey. Do not infer missing scores, tokens saved or a latency multiplier. The host's current spawn contract advertises Terra; that is support evidence, not observed backend identity.
+
+**Policy judgment:** balanced/efficiency prefer Terra/high for bounded coding and investigation, retain medium for simpler writing/visual work and Luna/max for straightforward repeatable work. Compare Terra/xhigh or max with Sol for a concrete reasoning need. Coupled invariants or expensive corrections may justify Sol directly. These are unvalidated preferences; future improvements require comparable accepted-task evidence and complete cost accounting. No paid model trial was run for this update.
+
+## Earlier evidence checked 2026-09-30
+
 The [Codex personal profile](../profiles/codex-personal.toml) uses GPT-6.1 Sol as of 2026-09-30. Its exact identifier is `gpt-6.1-sol`; the [official model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol), checked on that date, supported `medium`, `high`, `xhigh` and `max`. The current user policy permits Sol `high`, `xhigh` and `max`. Sol `medium` rows below remain dated evidence, not selectable routes. API configuration support does not verify availability in every Codex host or performance in the user's workflow.
 
-Performance evidence refreshed on **2026-09-30**. In the current tables, Sol means GPT-6.1 Sol; Luna and Astra mean GPT-6. Values retain the sources' displayed rounding. Retrieval date is not the evaluation date. Keep model-level, Codex-harness and vendor-run results separate. These public results do not measure the user's first-pass acceptance or billing. The profile's allowed pairs and caller ceilings remain authoritative.
+Performance tables below were last refreshed on **2026-09-30**. Sol means GPT-6.1 Sol; Luna and Astra mean GPT-6. Values retain the sources' displayed rounding. Retrieval date is not the evaluation date. Keep model-level, Codex-harness and vendor-run results separate. These public results do not measure the user's first-pass acceptance or billing. The profile's allowed pairs and caller ceilings remain authoritative.
 
-## Current model and effort comparisons
+## Model and effort comparisons from 2026-09-30
 
 Artificial Analysis Intelligence Index v4.3.2. Higher scores are better. The composite is an index, not a success percentage. The cost column is the weighted average API cost per Intelligence Index task, not cost per successful task, a Codex subscription charge, or the user's actual completion cost.
 
@@ -25,7 +42,7 @@ Terminal-Bench here uses mini-swe-agent, with pass@1 averaged over three attempt
 
 *SciCode is [under review](https://artificialanalysis.ai/evaluations/scicode) following an audit identifying possible dataset errors. Scores may change after corrections and reruns. Retain the reported values with this qualification; do not use small SciCode differences to select a derivation model. Neither SciCode nor HLE directly separates implementing a supplied algorithm from deriving a new one. Small differences in any benchmark do not establish a reliable winner without relevant uncertainty and task evidence.
 
-## Current Codex-specific coding evidence
+## Codex-specific coding evidence from 2026-09-30
 
 Artificial Analysis Coding Agent Index v1.5 uses the Codex harness for these rows. It averages DeepSWE v1.1, Terminal-Bench 4.0, and SWE-Atlas-QnA. Keep these results separate from the model-level table above, including its Terminal-Bench results and cost denominator.
 
@@ -55,7 +72,7 @@ The [GPT-6.1 Sol release](https://openai.com/index/introducing-gpt-6-1-sol/) rep
 ## Routing implications, not measured local outcomes
 
 - **Repository semantics and tool loops:** compare Sol/high and xhigh within the current user policy, retaining max when a concrete task need or local evidence supports it. Use additional effort when its expected reasoning benefit justifies the cost. Higher effort alone is not evidence of better first-pass reliability; the medium results do not authorize that excluded route.
-- **Known implementation versus derivation:** retain Luna for supplied methods and independently checkable implementation. For derivation, identify the missing invariant, proof, error bound or counterexample. SciCode's review status and aggregate scores cannot settle that choice; validate the argument as well as executable cases.
+- **Known implementation versus derivation:** the older Luna results concern supplied methods and checkable implementation; use the current Terra preference in [capability comparisons](codex-capabilities.md), without transferring those scores. For derivation, identify the missing invariant, proof, error bound or counterexample. SciCode's review status and aggregate scores cannot settle that choice; validate the argument as well as executable cases.
 - **Sol versus Astra:** compare allowed efforts on the required dimension. Astra/xhigh's model-level terminal and HLE point estimates exceed Sol/max, whereas Sol is substantially cheaper in that index. Factual-index differences are small, and the old blanket Astra advantage no longer follows. Neither family wins every subscore or workflow.
 - **Documents and latency:** Luna and Sol/medium share the rounded AA-LCR score, but GDP.pdf distinguishes broader document reasoning. Cheap tokens do not guarantee faster completion: the Codex active-time rows favor Sol/medium over Luna/max on this workload, without predicting every local task's latency.
 

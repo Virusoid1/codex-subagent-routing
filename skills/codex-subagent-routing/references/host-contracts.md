@@ -19,6 +19,7 @@ The concrete model/effort examples below use the bundled `codex-personal` policy
 | Situation | Required check |
 | --- | --- |
 | Luna/max with supported explicit overrides | `model="gpt-6-luna"`, `reasoning_effort="max"`, compatible fork mode such as `fork_turns="none"`; no inherited Ultra or unspecified effort. |
+| Terra route in the personal pool | `model="gpt-6.1-terra"` with explicit `medium`, `high`, `xhigh` or `max`; check current host support and caller allowance. Do not inherit Luna/max or use `gpt-5.6-terra` as an alias. |
 | Sol route in the personal pool | `model="gpt-6.1-sol"` with the selected `high`, `xhigh` or `max`; never historical `gpt-6-sol` or policy-excluded medium. |
 | Bare role, model-only setting or pinned role | Resolve pins/defaults/inheritance; use a compatible role and explicit supported settings. If compliance cannot be established, retain work with the caller, without changing global settings. |
 | Existing worker or changed policy | Verify the effective pair before further assignment. A follow-up preserves settings unless a supported host control changes them. |

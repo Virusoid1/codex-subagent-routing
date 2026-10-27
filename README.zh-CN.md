@@ -19,12 +19,14 @@
 
 在 Codex 中，没有选择自定义策略时：
 
-- **默认目标是 `efficiency`。** 大多数边界明确、结果可验证的任务从 Luna `max` 开始，不降低必要的验收标准。`balanced` 也倾向于将适合的任务交给 Luna。
-- **有理由且策略允许时，可以选择 Sol 或 Astra。** 不需要先让 Luna 失败才能选择 Sol；明确预期的质量、返工、延迟或上下文收益即可作为选择依据。
+- **默认目标是 `efficiency`。** 有界编程与调查优先考虑 Terra `high`，包括新功能、跨文件修改、重构和测试。简单提取、机械修改和验证成本低的重复任务保留 Luna `max`。`balanced` 使用相同的初始偏好。
+- **根据具体收益选择推理强度和更大模型。** 较简单的写作、视觉或电脑操作仍可用 Terra `medium`；`xhigh`/`max` 需要明确推理收益并与 Sol 比较。有理由且策略允许时，可直接选择 Sol 或 Astra，不必先让较小模型失败。
 - **主代理保持不变，包括 Ultra。** 子代理遵守直接父代理的模型上限，不使用 Ultra。
 - **精简版与全量版使用相同的路由策略。** 全量版增加评估和自定义资源，不改变默认行为。
 
 具体规则见[目标档位](#选择目标)和[允许的模型与推理档位](#内置模型策略)。显式选择的自定义策略会替换这些默认值；Claude Code 需要另行明确配置模型池。
+
+Terra 是此策略中 Luna 的上位替代。编程默认 `high` 是用户选择的偏好；官方建议从 `medium` 开始。[2026-10-27 核查的资料](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) 尚不能证明本地质量、延迟或成本改善。
 
 ## 项目包含什么
 
@@ -118,11 +120,11 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 
 对于内置 Codex 模型池：
 
-- **平衡档：** 有明确边界且可验证的工作优先考虑 Luna，包括中等复杂度和需要探索的任务。
-- **节省档：** 多数有界工程与分析任务从 Luna 开始，包括建立复现和补充测试。
-- **高质量档：** 根据可靠性证据比较，不带 Luna 优先偏好。
+- **平衡档：** 有界编程与调查优先考虑 Terra/high，包括中等复杂度和需要探索的任务。
+- **节省档：** 使用相同的 Terra 编程偏好；简单重复工作保留 Luna/max，较简单的写作或视觉任务可用 Terra/medium。
+- **高质量档：** 根据相关可靠性证据比较，不带较小模型优先偏好。
 
-当具体的质量提升、返工减少、延迟降低或上下文收益足以支持选择时，可以直接使用 Sol，不必先让 Luna 失败一次。
+涉及耦合不变量、困难因果推理或高代价返工时，可直接选择 Sol，不必先让较小模型失败。Terra/xhigh 或 max 需要具体推理收益并与 Sol 比较；更高强度不自动代表更好。
 
 显式目标只覆盖本次调用的默认值，不改变权限、验收标准或直接父代理的模型上限。
 
@@ -141,12 +143,13 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 | 子代理模型 | 允许的推理强度 |
 | --- | --- |
 | Luna（`gpt-6-luna`） | `max` |
+| Terra（`gpt-6.1-terra`） | `medium`、`high`、`xhigh`、`max` |
 | Sol（`gpt-6.1-sol`） | `high`、`xhigh`、`max` |
 | Astra（`gpt-6-astra`） | `medium`、`high`、`xhigh` |
 
-**父代理上限：** Luna 只能派发 Luna；Sol 可派发 Luna 或 Sol；Astra 可派发此模型池中的任意模型。每一层嵌套派发都受直接父代理的上限约束。
+**父代理上限：** Luna 只能派发 Luna；Terra 可派发 Luna 或 Terra；Sol 可派发 Luna、Terra 或 Sol；Astra 可派发此模型池中的任意模型。每一层嵌套派发都受直接父代理的上限约束。这是策略上限，不是通用性能排名。
 
-子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。内置调用者是 `gpt-6-luna`、`gpt-6.1-sol` 和 `gpt-6-astra`；其他主代理模型需要自定义策略，否则任务留在调用方。
+子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。内置调用者是 `gpt-6-luna`、`gpt-6.1-terra`、`gpt-6.1-sol` 和 `gpt-6-astra`；其他主代理模型需要自定义策略，否则任务留在调用方。
 
 **Claude Code：** 项目提供宿主指引与角色模板，但未内置可直接派发的供应商模型池。请先[配置匹配的策略](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool)，不要从别名推断供应商映射。
 
