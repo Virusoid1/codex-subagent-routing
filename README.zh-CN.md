@@ -54,6 +54,8 @@ including Ultra; if compliant routing cannot be verified, keep work with the cal
 
 **Ultra 留给主代理。** 子代理按所选目标和[允许的模型与档位](#内置模型策略)运行，不继承 Ultra。Ultra 不会自动选择 `quality` 或开启派发权限。其他主代理档位同样适用，这不是界面模式切换功能。
 
+现有子代理与新子代理按任务适配、上下文相关性和剩余完成成本进行比较，不默认优先复用或新建。[复用与交接检查](skills/codex-subagent-routing/SKILL.md#dispatch-and-handoff)涵盖忙碌的子代理、过时假设和独立审查。
+
 ## 快速开始
 
 ### 选择安装模式

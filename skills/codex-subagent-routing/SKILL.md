@@ -32,14 +32,18 @@ Prefer comparable accepted-task evidence, then dated benchmarks with exact model
 
 ## Dispatch and handoff
 
-Reuse compatible available roles and relevant task skills; do not invent them or infer a model from a role. Check availability/pins and supply skill paths, scope, constraints and acceptance checks; do not assume parent context transfers.
+Reuse compatible available roles and relevant task skills; do not invent them or infer a model from a role. Check availability/pins; do not assume parent context transfers.
 
-Before dispatch, verify exact model AND effort after role pins, defaults, aliases, inheritance and fork settings, using the host contract's supported controls. If a compliant pair cannot be expressed and verified, keep work with the caller. Follow-ups cannot change an existing worker's model; never exceed the current pool or cancel running work solely because policy changed.
+Before dispatch, verify exact model AND effort after role pins, defaults, aliases, inheritance and fork settings, using the host contract's supported controls. If a compliant pair cannot be expressed and verified, keep work with the caller. Follow-ups preserve settings unless the host supports changing them; revalidate any change. Never exceed the current pool or cancel running work solely because policy changed.
+
+Compare existing and new workers without a default preference. Before reuse, check role/instructions, effective model/effort, availability, context relevance/freshness and required independence. Compare remaining completion cost, including handoff, rereading, waiting and rework; prior spend alone does not justify reuse. Correct superseded assumptions where reliable; use fresh context when conflicting history or required independence makes reuse unsuitable, without automatically upgrading the model. For unrelated work while a worker is busy, wait or select another suitable worker.
+
+Give new workers a compact handoff: scope, constraints, acceptance checks and skill paths; verified facts with current state/evidence references; relevant decisions and rejected approaches; open questions. Separate hypotheses from facts. For reuse, send relevant changes and corrections. For independent review, provide necessary facts without prior conclusions that would compromise independence.
 
 Summarize in one line: **role/skills | model/effort | objective | reason and checks**. Retain host, policy reference, invocation settings and relevant comparison in working context; repeat shared details only when changed. Mark unverified fields `unknown`. Distinguish requested, host-resolved/recorded and observed backend identity using trusted evidence, not self-reports or verification-only spawns. Resolution mismatches are configuration problems, not capability evidence.
 
 ## Acceptance and reassessment
 
-- Recompare for each independently accepted deliverable or materially changed contract, including reused workers. Same-contract clarification/repair remains one task. Preserve useful context when it outweighs switching; prior model choices do not decide new routes. Do not split coupled work to change models.
+- Recompare for each independently accepted deliverable or materially changed contract, including reused workers. Same-contract clarification/repair remains one task; a new deliverable does not itself require a new worker. Apply the reuse checks above and do not split coupled work to change models.
 - Repair only demonstrated required-check failures. Diagnose first: localized fixes may stay on the current model; a reasoning mismatch or costly parent redo may justify Terra, Sol or Astra within the caller's ceiling, without a fixed retry ladder. Operational failures are not quality evidence. Stop non-progressing equivalent loops; unresolved checks stay unresolved and optional polish never rewrites acceptance.
 - For ordinary routing, retain the route, fixed checks, first-delivery verdict before repairs and final status in working context or an existing task record. Do not create tracking files/task IDs or collect usage solely for routing. Detailed persistent records apply only to requested evaluation or project-required reporting; follow the optional evaluation extension and preserve unknowns without extra model calls.

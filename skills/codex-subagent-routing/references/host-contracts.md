@@ -6,7 +6,9 @@ Official documentation checked 2026-10-17; current tool schemas and installed ho
 
 Custom roles use TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. Precedence, highest to lowest: role TOML `model` and `model_reasoning_effort` pins, explicit spawn settings, `[agents]` defaults, parent values. A model-only choice may inherit or default the effort: verify both. Live spawn surfaces can use different field names, so follow their current schemas for per-call settings.
 
-When supported, set `model` and `reasoning_effort` explicitly. With `fork_turns`, use `none` and a self-contained brief, or another live-schema-supported mode that permits overrides. Full-history forks inherit settings and cannot promise a different routed pair. Do not assume other Codex surfaces expose the same fields.
+Use verified inherited model/effort settings when compliant and useful; otherwise select the pair explicitly through supported controls. With `fork_turns`, full-history forks inherit settings and do not accept overrides. To select a different pair, use `none` and a self-contained handoff, or another live-schema-supported mode that permits overrides. Inherited Ultra remains outside the bundled worker pool. Do not assume other Codex surfaces expose the same fields.
+
+On the current collaboration surface, `followup_task` continues an existing worker, starting a turn when idle or delivering instructions during active work; `send_message` does not wake an idle worker. Neither exposes model, effort or role overrides. Check the live schema before using another host's controls; a follow-up does not clear prior context or replace role instructions.
 
 Reuse compatible roles. If the full package's role assets are present, the optional model/effort-unpinned Codex example is at `../assets/agents/codex/routing-contract-worker.toml`; it is not part of a minimal install. Supply accessible task-skill paths in the brief; copying definitions does not prove session loading.
 

@@ -54,6 +54,8 @@ The rule tells Codex to read the skill before authorized delegation. Start a new
 
 **Ultra stays with the main agent.** Workers use the selected objective and [allowed model/effort pairs](#bundled-model-policy), not inherited Ultra. Ultra does not automatically choose `quality` or authorize delegation. The same routing guidance works at other main-agent effort levels; it is not a UI-mode switch.
 
+Existing and new workers are compared by task fit, context relevance and remaining completion cost; neither is preferred automatically. [Reuse and handoff checks](skills/codex-subagent-routing/SKILL.md#dispatch-and-handoff) cover busy workers, stale assumptions and independent review.
+
 ## Quick start
 
 ### Choose an installation mode

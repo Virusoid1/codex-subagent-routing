@@ -16,7 +16,7 @@ The selected TOML is authoritative for allowed pairs and callers, subject to gov
 
 At first use, read the selected installed skill/profile and retain their paths and content hashes in working context or the task record. Before each new work package, compare hashes or reread; reload changes. A profile ID, Git HEAD or timestamp alone cannot prove equality of installed or uncommitted files. Reread after an announced update or resumption without a verifiable reference; reuse unchanged references without network refreshes or extra model calls.
 
-Validate the prospective model AND effort, including role pins and inheritance, against the current pool before any new assignment. An existing worker or previously successful route is not an exception. A follow-up cannot change its model: return a supported compliant reassignment or keep the work with the caller, preserving useful handoff evidence.
+Validate the prospective model AND effort, including role pins and inheritance, against the current pool before any new assignment. An existing worker or previously successful route is not an exception; apply the [reuse and handoff checks](../SKILL.md#dispatch-and-handoff). Change worker settings only through supported host controls and revalidate; otherwise choose another compliant route or keep the work with the caller, preserving useful handoff evidence.
 
 Copying new files does not refresh loaded instructions or running workers. Confirm the next actual file read before claiming a session loaded them. Do not cancel/restart running work solely because policy files changed; preserve old execution evidence separately from subsequent assignments. Ordinary routing cannot edit policy or host settings to make an incompatible route pass.
 
