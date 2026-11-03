@@ -4,7 +4,7 @@
 
 This directory is the authoring source for evaluation tooling. A **full** skill installation copies only the six runtime files and assets listed in [the install manifest](../scripts/install-manifest.json) into `scripts/evaluation/` under the installed skill. A **minimal** installation excludes them. Tests, development dependencies, caches and local reports are never installed.
 
-Commands below run from the source checkout. For a full installation, replace `eval/subagent_usage.py` with `<installed-skill>/scripts/evaluation/subagent_usage.py`, and write reports to a new local directory outside the installed skill. The installed [evaluation guide](../skills/codex-subagent-routing/references/evaluation.md#run-the-installed-collector) includes a standalone example. Neither installation mode runs the collector automatically.
+Commands below run from the source checkout. For a full installation, replace `eval/subagent_usage.py` with `<installed-skill>/scripts/evaluation/subagent_usage.py`, and write reports to a new local directory outside the installed skill. Run it with `python -B` so the installed skill directory keeps only its installed files and no bytecode caches. The installed [evaluation guide](../skills/codex-subagent-routing/references/evaluation.md#run-the-installed-collector) includes a standalone example. Neither installation mode runs the collector automatically.
 
 ## Contents
 

@@ -624,3 +624,22 @@ def test_task_outcome_example_uses_documented_assignment_kinds() -> None:
     assert set(assignment) == {"kind", "related_task_id", "evidence_ref"}
     # Documented kinds: references/evaluation.md.
     assert assignment["kind"] in {"initial", "new-work-package"}
+
+
+def test_documented_collector_commands_avoid_bytecode_caches() -> None:
+    """Running the collector must not add files to the installed skill tree."""
+    installed_guide = (PACKAGE / "references" / "evaluation.md").read_text(
+        encoding="utf-8"
+    )
+    commands = [
+        line.strip()
+        for line in installed_guide.splitlines()
+        if line.strip().startswith("python ") and "subagent_usage.py" in line
+    ]
+    assert commands, "the installed guide must show how to run the collector"
+    for command in commands:
+        assert command.startswith("python -B "), command
+
+    source_guide = (ROOT / "eval" / "README.md").read_text(encoding="utf-8")
+    assert "`python -B`" in source_guide
+

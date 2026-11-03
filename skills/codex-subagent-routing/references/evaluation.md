@@ -21,9 +21,11 @@ The local collector produces Codex usage JSON and offline charts. In a full inst
 Requires Python 3.10+ with only the standard library. The collector makes no network or model calls and does not modify source logs or policies. From the full installation's skill directory:
 
 ```sh
-python scripts/evaluation/subagent_usage.py --help
-python scripts/evaluation/subagent_usage.py --start 2026-10-10 --end 2026-10-17 --timezone +08:00 --scope all --format json --output /absolute/local-reports/usage/2026-10/17-weekly-routing-01/usage.json
+python -B scripts/evaluation/subagent_usage.py --help
+python -B scripts/evaluation/subagent_usage.py --start 2026-10-10 --end 2026-10-17 --timezone +08:00 --scope all --format json --output /absolute/local-reports/usage/2026-10/17-weekly-routing-01/usage.json
 ```
+
+`-B` keeps the installed skill directory free of bytecode caches, so the only files that appear there are the installed ones.
 
 Replace the example dates, timezone and output path with the authorized collection window and a new local destination (use a native absolute path on Windows). The start date is inclusive; the end is exclusive. Input defaults to `CODEX_HOME`, then `~/.codex`; use `--codex-home PATH` for another authorized local source. `--scope all` separates main threads, descendants and unresolved roles. Change `--format json` to `--format html` and choose a new `.html` filename for an offline chart. Existing output files are refused.
 
