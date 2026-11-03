@@ -2,7 +2,7 @@
 
 This guide covers user-authorized installation, manual upgrades, and separately requested policy or role drafts for Codex and Claude Code. The root [README](README.md) and [Chinese companion](README.zh-CN.md) explain the project to people; this guide describes the manifest-based installer and its boundaries.
 
-[Operation boundaries](#operation-boundaries) | [Prepare](#prepare) | [Install](#install) | [Verify](#verify-the-installation) | [Draft configuration](#prepare-inactive-policy-and-role-drafts) | [AGENTS.md integration](#optional-agentsmd-integration) | [Confirm loading](#confirm-runtime-loading) | [Upgrade](#upgrade-an-existing-copy) | [Completion report](#report-completion)
+[Operation boundaries](#operation-boundaries) | [Prepare](#prepare) | [Host compatibility](#check-host-compatibility) | [Install](#install) | [Verify](#verify-the-installation) | [Draft configuration](#prepare-inactive-policy-and-role-drafts) | [AGENTS.md integration](#optional-agentsmd-integration) | [Confirm loading](#confirm-runtime-loading) | [Upgrade](#upgrade-an-existing-copy) | [Completion report](#report-completion)
 
 **Completion standard:** report preview, installation receipt verification, and runtime loading separately. A verified copy does not prove that a host loaded it, and loading does not authorize or prove worker dispatch.
 
@@ -48,6 +48,16 @@ Source documentation: [Codex skills](https://learn.chatgpt.com/docs/build-skills
 
 Use an explicit profile selected for the current task first, then an applicable project selection. The bundled `profiles/codex-personal.toml` is the Codex default only when neither selects a policy. Higher-level governing restrictions and immediate-parent ceilings still apply; resolve conflicting selections at the same scope before dispatch. Claude Code has host guidance, but requires an explicitly configured provider model pool; other agent hosts receive methodology only until host-specific contracts and adapters exist. Do not infer cross-provider model tiers from aliases or modify a profile to make a route appear valid. If a selected profile is invalid or host support cannot be confirmed, report it and do not fall back or dispatch.
 
+### Check host compatibility
+
+| Evidence | Scope |
+| --- | --- |
+| Documented minimum | GPT-6.1 Terra requires Codex CLI **0.159.0+** in the [official model documentation](https://learn.chatgpt.com/docs/models), checked 2026-10-27. This is a model requirement, not the skill's tested minimum. |
+| Locally observed | On one maintainer workstation (Windows, 2026-10-27), `codex.exe --version` returned `codex-cli 0.164.0-alpha.11.1`. Hosts differ: on a different Windows setup (2026-11-03) the npm-installed CLI reported `codex-cli 0.163.0`. These are point observations on particular machines, not host guarantees. Separately, a collaboration session recorded Luna/max and Terra/high assignments; that record does not establish which executable the session used. |
+| Not established | The complete model/effort pool, standalone CLI at the minimum version, other desktop/IDE versions, and Claude Code end-to-end routing. Package and installer tests do not establish these. |
+
+Check the actual host's model availability, tool schema and effective worker settings before dispatch. A qualifying version alone does not establish support for every routing control or account; see the [host contract](skills/codex-subagent-routing/references/host-contracts.md#codex).
+
 ### Stop conditions
 
 Stop before writing when the source revision is not trusted, source changes are unreviewed, the active host path is uncertain, or a second copy could conflict with an existing custom installation. If a fresh-install destination already exists, stop and obtain upgrade authorization before replacing anything. During an authorized upgrade, preserve local edits and unknown files; if they cannot be retained safely, stop and report the conflict. For `AGENTS.md` integration, do not edit through conflicting overrides, duplicate rules, or unresolved instruction precedence. Do not resolve any conflict by deleting or overwriting user content.
@@ -80,7 +90,7 @@ If the parent directory is missing, a preview-only request must leave it untouch
 | Mode | Installed files | Requirements and use |
 | --- | --- | --- |
 | `minimal` | Six core files: `SKILL.md`, `LICENSE`, `profiles/codex-personal.toml`, `references/profiles.md`, `references/host-contracts.md`, and `references/extensions.md`. | Default. No Python is needed to use the routing skill at runtime. |
-| `full` | All 16 skill-package files plus six allowlisted evaluator runtime files under `scripts/evaluation/`. | Includes customization, configuration and host-support guides, policy and native role templates, comparisons, and evaluation guidance. The standalone evaluator needs Python 3.10+ and reads Codex logs only. |
+| `full` | All 16 skill-package files plus six allowlisted evaluator runtime files under `scripts/evaluation/`. | Includes customization, configuration and host-support guides, policy and native role templates, an outcome-record template, comparisons, and evaluation guidance. The standalone evaluator needs Python 3.10+ and reads Codex logs only. |
 
 After a successful apply, the installer verifies the copied file set and hashes and writes `<destination>/installation.json`, containing the mode, manifest hash and per-file hashes. Record the resolved destination and plan fingerprint from the installer output; neither is in the receipt. Evaluation tests, reports, private data, caches and unlisted files are excluded. Templates remain inactive: installation does not select a policy or register roles in `.codex/agents/` or `.claude/agents/`.
 

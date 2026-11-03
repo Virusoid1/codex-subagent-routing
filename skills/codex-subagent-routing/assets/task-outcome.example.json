@@ -3,7 +3,7 @@
   "record_kind": "synthetic-template",
   "task_id": "example-task",
   "assignment": {
-    "kind": null,
+    "kind": "initial",
     "related_task_id": null,
     "evidence_ref": null
   },

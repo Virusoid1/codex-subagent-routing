@@ -8,18 +8,22 @@ Terra and Sol mean GPT-6.1; Luna/Astra remain GPT-6. Read the [Terra evidence ch
 
 Apply the selected objective and caller ceiling first. Balanced/efficiency prefer Terra/high for bounded coding and investigation, including new implementation, moderate complexity and discovery. Retain Luna/max for straightforward extraction, mechanical edits and repeatable work with cheap checks. Terra/medium is an option for simpler writing and visual/computer-use tasks. Quality has no lower-model bias. These are task-fit preferences, not measured local first-pass rates or savings. Refresh evidence when models, prices or observed behavior change, not every dispatch.
 
+All route comparisons below are limited to pairs eligible after the immediate caller's allowlist, policy, user constraints and verified host support are intersected. Excluded pairs are never prerequisites; apply this limit again at every nested assignment.
+
 For Sol, give a brief task-specific expected reliability, rework, latency or context benefit. Coupled invariants, difficult state/ownership interactions, hard-to-detect consequences or expensive corrections can justify it initially. No prior Luna/Terra failure, proven capability gap or local success-rate threshold is required. File count, missing tests, exploration or absent outcomes alone are insufficient. Label unmeasured benefits as judgment.
 
 Use proportionate acceptance checks: detectable, cheap-to-repair errors can favor Luna or Terra, but tests do not make every task low risk. Optional polish and out-of-scope hypothetical cases do not justify extra repairs or higher models. Architecture, security, concurrency and reviewer labels carry no automatic route.
 
 ## Terra effort selection
 
+For Terra/xhigh or max, compare task-relevant eligible alternatives, including lower-effort Terra options where available. Include Sol only when eligible. A Terra caller compares within Luna/Terra; Sol's exclusion neither blocks a justified Terra effort nor justifies higher effort by itself. If no suitable compliant pair can be verified, keep work with the caller.
+
 | Effort | Starting preference and boundary |
 | --- | --- |
 | `medium` | Simpler writing from supplied material, image interpretation or screen workflows with clear outcomes. Official starting recommendation; not a required first attempt. |
 | `high` | Default for bounded coding and investigation: implement features, follow repository patterns, change multiple files, refactor and add meaningful tests. This user-selected preference spends more reasoning than the official starting point; no measured high-over-medium advantage is claimed. |
-| `xhigh` | Select for a concrete need for deeper reasoning across interacting constraints, when the expected benefit outweighs added time/tokens. Compare Sol/high or xhigh directly. |
-| `max` | Reserve for a specific sustained reasoning need or relevant accepted-task evidence; compare Sol and total cost. Neither price nor availability alone justifies it. |
+| `xhigh` | Select for a concrete need for deeper reasoning across interacting constraints, when the expected benefit outweighs added time/tokens. Include eligible Sol/high or xhigh pairs in the comparison. |
+| `max` | Reserve for a specific sustained reasoning need or relevant accepted-task evidence; compare eligible alternatives and total cost. Neither price nor availability alone justifies it. |
 
 Do not run an effort ladder or duplicate tasks to select a route. Terra's broader API effort support does not expand the personal pool. A coding role does not pin an effort; supply the chosen pair explicitly.
 

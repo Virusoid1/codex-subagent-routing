@@ -7,6 +7,7 @@ import json
 import re
 from pathlib import Path
 from html.parser import HTMLParser
+from typing import Any
 from urllib.parse import unquote, urlparse
 
 import pytest
@@ -38,6 +39,15 @@ EVALUATOR_TARGETS = {
     "scripts/evaluation/assets/usage-report.html",
     "scripts/evaluation/assets/usage-chart.js",
 }
+
+SKILL_FILE = PACKAGE / "SKILL.md"
+PROFILES_REFERENCE = PACKAGE / "references" / "profiles.md"
+CODEX_ROLE = PACKAGE / "assets" / "agents" / "codex" / "routing-contract-worker.toml"
+CLAUDE_ROLE = PACKAGE / "assets" / "agents" / "claude-code" / "routing-contract-worker.md"
+TASK_OUTCOME = PACKAGE / "assets" / "task-outcome.example.json"
+
+FAMILY_NAMES = ("Luna", "Terra", "Sol", "Astra")
+OBJECTIVES = ("quality", "balanced", "efficiency")
 
 README_H2_PAIRS = (
     ("Default routing", "默认路由策略"),
@@ -453,3 +463,164 @@ def test_public_markdown_local_links_resolve() -> None:
 
     for doc in docs:
         assert_markdown_links_resolve(doc)
+
+
+def skill_text() -> str:
+    return SKILL_FILE.read_text(encoding="utf-8")
+
+
+def profiles_reference_text() -> str:
+    return PROFILES_REFERENCE.read_text(encoding="utf-8")
+
+
+def personal_policy() -> dict[str, Any]:
+    return tomllib.loads(
+        (PACKAGE / "profiles" / "codex-personal.toml").read_text(encoding="utf-8")
+    )
+
+
+def custom_example_policy() -> dict[str, Any]:
+    return tomllib.loads(
+        (PACKAGE / "profiles" / "codex-custom.example.toml").read_text(encoding="utf-8")
+    )
+
+
+def policy_models(policy: dict[str, Any]) -> dict[str, list[str]]:
+    return {model["id"]: model["efforts"] for model in policy["models"]}
+
+
+def policy_callers(policy: dict[str, Any]) -> dict[str, list[str]]:
+    return {caller["id"]: caller["workers"] for caller in policy["callers"]}
+
+
+def documented_family_mapping() -> dict[str, str]:
+    """Family name to model ID, as stated in references/profiles.md."""
+    match = re.search(
+        r"The names (.+?) map to (.+?) respectively\.", profiles_reference_text()
+    )
+    assert match, "references/profiles.md must map family names to model IDs"
+    names = [name.strip() for name in match.group(1).replace(" and ", ", ").split(",")]
+    ids = re.findall(r"`([^`]+)`", match.group(2))
+    assert len(names) == len(ids)
+    return dict(zip(names, ids))
+
+
+def test_documented_bundled_pool_matches_personal_policy() -> None:
+    pool_lines = [
+        line
+        for line in profiles_reference_text().splitlines()
+        if "The bundled pool contains" in line
+    ]
+    assert len(pool_lines) == 1
+    documented = {
+        model_id: efforts.split("/")
+        for model_id, efforts in re.findall(r"`(gpt-[^`]+)` \(([^)]+)\)", pool_lines[0])
+    }
+
+    policy = personal_policy()
+    assert policy["id"] == "codex-personal"
+    assert documented == policy_models(policy)
+
+
+def test_documented_family_names_map_to_pool_models() -> None:
+    mapping = documented_family_mapping()
+    assert mapping == {
+        "Luna": "gpt-6-luna",
+        "Terra": "gpt-6.1-terra",
+        "Sol": "gpt-6.1-sol",
+        "Astra": "gpt-6-astra",
+    }
+    assert sorted(mapping.values()) == sorted(policy_models(personal_policy()))
+
+    order_match = re.search(r"caller order is (.+?):", profiles_reference_text())
+    assert order_match, "references/profiles.md must document the caller order"
+    assert [name.strip() for name in order_match.group(1).split(",")] == list(FAMILY_NAMES)
+    assert "preceding" in profiles_reference_text()
+
+
+def test_personal_callers_follow_documented_precedence() -> None:
+    callers = policy_callers(personal_policy())
+    order = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]
+
+    assert list(callers) == order
+    for index, caller_id in enumerate(order):
+        assert callers[caller_id] == order[: index + 1]
+
+
+def test_skill_routes_stay_inside_the_bundled_policy() -> None:
+    text = skill_text()
+    mapping = documented_family_mapping()
+    models = policy_models(personal_policy())
+
+    families = set(re.findall(r"\b(Luna|Terra|Sol|Astra)\b", text))
+    assert families
+    for family in families:
+        assert family in mapping, f"{family} is not a documented pool family"
+        assert mapping[family] in models, f"{family} is not in the bundled pool"
+
+    pairs: set[tuple[str, str]] = set()
+    for family, first, second in re.findall(
+        r"\b(Luna|Terra|Sol|Astra)/([a-z]+) or ([a-z]+)\b", text
+    ):
+        pairs.add((family, first))
+        pairs.add((family, second))
+    for family, effort in re.findall(r"\b(Luna|Terra|Sol|Astra)/([a-z]+)\b", text):
+        pairs.add((family, effort))
+
+    assert pairs
+    for family, effort in pairs:
+        model_id = mapping[family]
+        assert effort in models[model_id], f"{family}/{effort} is outside the policy"
+
+
+def test_objective_vocabulary_is_consistent() -> None:
+    skill_match = re.search(
+        r"standalone `([a-z]+)`, `([a-z]+)` or `([a-z]+)`", skill_text()
+    )
+    assert skill_match
+    assert set(skill_match.groups()) == set(OBJECTIVES)
+
+    rows = [
+        line
+        for line in profiles_reference_text().splitlines()
+        if line.startswith("| `default_objective`")
+    ]
+    assert len(rows) == 1
+    documented = {
+        token for token in re.findall(r"`([^`]+)`", rows[0]) if token != "default_objective"
+    }
+    assert documented == set(OBJECTIVES)
+
+    for policy in (personal_policy(), custom_example_policy()):
+        assert policy["default_objective"] in OBJECTIVES
+
+
+def test_bundled_default_objective_is_documented() -> None:
+    assert personal_policy()["default_objective"] == "efficiency"
+    assert re.search(r"`codex-personal`[^.]*default[^.]*`efficiency`", skill_text())
+    assert re.search(
+        r"`codex-personal`[^.]*`default_objective`[^.]*`efficiency`",
+        profiles_reference_text(),
+    )
+
+
+def test_role_templates_stay_model_and_effort_unpinned() -> None:
+    role = tomllib.loads(CODEX_ROLE.read_text(encoding="utf-8"))
+    assert set(role) == {"name", "description", "developer_instructions"}
+    assert "model" not in role
+    assert "model_reasoning_effort" not in role
+
+    metadata = frontmatter(CLAUDE_ROLE)
+    assert set(metadata) == {"name", "description"}
+    assert "model" not in metadata
+    assert "effort" not in metadata
+
+
+def test_task_outcome_example_uses_documented_assignment_kinds() -> None:
+    record = json.loads(TASK_OUTCOME.read_text(encoding="utf-8"))
+
+    assert record["schema_version"] == 1
+    assignment = record["assignment"]
+    assert set(assignment) == {"kind", "related_task_id", "evidence_ref"}
+    # Documented kinds: references/evaluation.md.
+    assert assignment["kind"] in {"initial", "new-work-package"}

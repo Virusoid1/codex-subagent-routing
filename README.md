@@ -20,7 +20,7 @@ When your main coding agent delegates implementation, investigation or review, t
 For Codex, when no custom policy is selected:
 
 - **`efficiency` is the default objective.** Prefer Terra `high` for bounded coding and investigation, including new features, cross-file changes, refactoring and tests. Retain Luna `max` for straightforward extraction, mechanical edits and repeatable tasks with cheap checks. `balanced` uses the same starting preference.
-- **Choose effort and larger models for a concrete benefit.** Terra `medium` remains suitable for simpler writing or visual/computer-use tasks; `xhigh`/`max` need a specific reasoning benefit and comparison with Sol. Sol or Astra can be selected directly when justified and allowed, without a failed lower-model attempt.
+- **Choose effort and larger models for a concrete benefit.** Terra `medium` remains suitable for simpler writing or visual/computer-use tasks; `xhigh`/`max` need a specific reasoning benefit and comparison within the caller's eligible pool. Include Sol only when policy, caller limits, user constraints and verified host support allow it. Sol or Astra can be selected directly when justified and allowed, without a failed lower-model attempt.
 - **The main agent stays unchanged, including Ultra.** Workers respect the immediate parent's model limits and do not use Ultra.
 - **Minimal and Full use the same routing policy.** Full adds evaluation and customization resources, not different defaults.
 
@@ -63,7 +63,7 @@ Existing and new workers are compared by task fit, context relevance and remaini
 | Mode | Included | Use it for |
 | --- | --- | --- |
 | **Minimal** (default) | Routing entrypoint, license, default policy, profile and host contracts, and the extension index. Routing at runtime needs no Python. | Everyday subagent routing. |
-| **Full** | Minimal plus capability comparisons and the evaluation, customization, configuration and host-support guides; policy and native role templates; six standalone evaluator files under `scripts/evaluation/`. | Local Codex usage analysis or the additional setup materials. |
+| **Full** | Minimal plus capability comparisons and the evaluation, customization, configuration and host-support guides; policy and native role templates; an outcome-record template; six standalone evaluator files under `scripts/evaluation/`. | Local Codex usage analysis or the additional setup materials. |
 
 The same package serves Codex and Claude Code; choose the confirmed skill destination for that host. Full-mode evaluation requires Python 3.10 or later and reads Codex logs only. User policies and native roles can still be created or customized outside the skill with a minimal install; full mode adds examples and guidance. Installing templates does not activate them.
 
@@ -93,6 +93,8 @@ The installer previews by default without writing files or creating directories.
 
 > [!IMPORTANT]
 > Installation does not change global settings, edit agent instructions, activate roles, or select a custom policy. Before routing, confirm the selected profile's model and effort pairs are available in your host.
+
+GPT-6.1 Terra requires **Codex CLI 0.159.0 or later**, according to the [official model documentation](https://learn.chatgpt.com/docs/models) checked on 2026-10-27. This model requirement is not a full compatibility guarantee; see the [documented minimum and observed host coverage](README_Agents.md#check-host-compatibility).
 
 ### 2. Invoke the skill when needed
 
@@ -126,7 +128,7 @@ In the bundled Codex pool:
 - **Efficiency:** use the same Terra coding preference; retain Luna/max for straightforward, repeatable work and Terra/medium for simpler writing or visual tasks.
 - **Quality:** compare relevant reliability evidence without a lower-model preference.
 
-Sol can be the initial choice for coupled invariants, difficult causal reasoning or costly correction. No failed lower-model trial is required. Terra/xhigh or max needs a specific reasoning benefit and comparison with Sol; higher effort is not automatically better.
+When eligible, Sol can be the initial choice for coupled invariants, difficult causal reasoning or costly correction. No failed lower-model trial is required. Terra/xhigh or max needs a specific reasoning benefit and comparison with eligible alternatives, including Sol only when allowed and available. A Terra caller compares Luna/Terra options, including lower-effort Terra where available; Sol's exclusion alone does not justify higher effort.
 
 An objective overrides the profile default for that invocation only. It does not change permissions, acceptance criteria or the immediate parent's model ceiling.
 

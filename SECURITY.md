@@ -4,8 +4,8 @@
 
 For public issues and pull requests, follow the [safe-sharing checklist](#safe-sharing-checklist). Keep vulnerability details in a private channel.
 
-- **Private reporting available:** use **Report a vulnerability** in the repository's Security tab.
-- **No private reporting channel:** open an issue asking for one, without exploit details or sensitive data. Wait for the maintainer to arrange the channel before sending details.
+- **If the Security tab offers "Report a vulnerability":** use it to file a private, non-public report. Whether that option is enabled is a repository setting, so this document does not assert it.
+- **If no private reporting channel is available:** open an issue asking for one, without exploit details or sensitive data. Wait for the maintainer to arrange the channel before sending details.
 
 This document does not imply private reporting is enabled or promise a response deadline.
 
