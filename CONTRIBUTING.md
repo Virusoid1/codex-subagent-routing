@@ -25,11 +25,11 @@ This repository is the editable source. Contributors do not need access to maint
 
 Use the same proportionate acceptance checks when comparing routes. Usage shares are diagnostic only: they do not establish quality, savings, or an appropriate model quota. Claims of improved routing need comparable task outcomes, explicit acceptance results, rework, and complete attributable cost evidence; leave unavailable evidence unknown. Label preference changes without that evidence as unvalidated policy choices, not measured improvements.
 
-The test suite uses synthetic databases, rollout records, and reports in temporary directories. Keep it offline and synthetic. Never add real Codex logs, prompts, session records, credentials, or generated `eval/reports/` output to a change. Do not add paid model calls or automatic model experiments to CI.
+The test suite uses synthetic databases, rollout records, and reports in temporary directories. Keep it offline and synthetic. Never add real Codex logs, prompts, session records, credentials, or generated `eval/reports/` output to a change. Do not add paid model calls or automatic model experiments to these checks.
 
 ## Local checks
 
-Use **Python 3.10+** and **Node.js 24+**. These checks do not need a Codex account or API key.
+Use **Python 3.10+** and **Node.js 24+**. These checks do not need a Codex account or API key. Automated CI is disabled for this repository; run the relevant checks locally and report their results.
 
 ### 1. Prepare the environment
 
@@ -72,12 +72,12 @@ python -m playwright install chromium
 python -m pytest eval/tests/test_usage_browser.py -q
 ```
 
-On Linux, Chromium may need system packages; use Playwright's `install --with-deps chromium` only where you are authorized to install them. [CI](.github/workflows/ci.yml) defines Windows and Linux Python jobs, a lint/type-check job, Node chart checks, and a separate Chromium job. Local results do not establish that these hosted jobs have passed.
+On Linux, Chromium may need system packages; use Playwright's `install --with-deps chromium` only where you are authorized to install them. Record the platform and checks actually run; local results do not establish coverage on other platforms.
 
 ## Before publishing
 
 - [ ] Read [SECURITY.md](SECURITY.md). Review the candidate files and reachable Git history for secrets and private data; ignore rules alone are insufficient.
 - [ ] Inspect `git diff --cached --name-only`. Keep reports, raw sessions, credentials and OpenSpec artifacts out of commits and release attachments. Do not force-add ignored files.
 - [ ] Build source archives from a reviewed Git revision, not the working directory. Ignored files can contain local data even when Git status is clean.
-- [ ] Run relevant checks and inspect hosted CI for the revision to publish. Report unrun checks and known limitations.
+- [ ] Run relevant local checks for the revision to publish. Report unrun checks and known limitations.
 - [ ] Obtain explicit authorization for each intended action: commit, push, release or repository visibility change.

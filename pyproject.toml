@@ -1,5 +1,5 @@
 # Tool configuration only. The two test suites and their coverage gates stay
-# independent and are invoked explicitly in CI and CONTRIBUTING.md.
+# independent and are invoked explicitly as documented in CONTRIBUTING.md.
 
 [tool.pytest.ini_options]
 minversion = "8.0"
