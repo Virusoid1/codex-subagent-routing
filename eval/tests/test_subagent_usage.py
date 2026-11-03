@@ -671,7 +671,7 @@ def test_reused_thread_is_not_new_and_daily_groups_are_local(home):
 
 def test_scan_all_can_recover_stale_time_index(home):
     with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
-        db.execute("UPDATE threads SET updated_at_ms=0,updated_at=0 WHERE id='child'")
+        db.execute("UPDATE threads SET updated_at_ms=1,updated_at=1 WHERE id='child'")
     assert make_report(run(home))["totals"]["responses"] == 1
     assert make_report(run(home, scan_all=True))["totals"]["responses"] == 2
 
@@ -986,3 +986,225 @@ def test_html_rejects_unsafe_integer_precision(home):
     report["by_model"][0]["responses"] = 2**53
     with pytest.raises(ValueError, match="safe integer"):
         render(report, "html")
+
+
+def cli_args(home, *extra):
+    return [
+        "--codex-home",
+        str(home),
+        "--date",
+        "2026-09-29",
+        "--timezone",
+        "+08:00",
+        "--as-of",
+        END.isoformat(),
+        *extra,
+    ]
+
+
+def test_strict_returns_zero_when_coverage_is_complete(home, capsys):
+    report = make_report(run(home))
+    assert report["coverage"]["status"] == "complete_for_indexed_candidates"
+    assert report["coverage"]["gaps"] == []
+    assert main(cli_args(home, "--strict")) == 0
+    assert "error" not in capsys.readouterr().err
+
+
+def test_table_and_csv_default_to_child_roles(home, capsys):
+    assert main(cli_args(home, "--format", "csv")) == 0
+    import csv
+    import io
+
+    rows = list(csv.DictReader(io.StringIO(capsys.readouterr().out)))
+    assert {row["role"] for row in rows} == {"child"}
+    assert main(cli_args(home, "--format", "json")) == 0
+    assert json.loads(capsys.readouterr().out)["filters"]["scope"] == "child"
+    assert main(cli_args(home, "--format", "table")) == 0
+    lines = capsys.readouterr().out.splitlines()
+    roles = [
+        line.split()[0]
+        for line in lines
+        if line.split() and line.split()[0] in {"root", "child", "unknown"}
+    ]
+    assert roles == ["child"]
+    assert any(line.startswith("Role ") for line in lines)
+
+
+def test_foreign_usage_records_are_a_coverage_gap(home, capsys):
+    write(
+        home,
+        "child",
+        [context(), response(thread="root", rid="foreign"), response()],
+    )
+    report = make_report(run(home), scope="all")
+    assert report["diagnostics"]["foreign_usage_records"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert "foreign_usage_records" in report["coverage"]["gaps"]
+    # The dropped record is not counted: root, child and nested remain.
+    assert report["totals"]["responses"] == 3
+    assert main(cli_args(home, "--strict")) == 3
+
+
+def test_reused_response_id_across_threads_is_distinguished(home):
+    write(home, "child", [context(), response(rid="shared")])
+    write(home, "root", [context(), response(thread="root", rid="shared")])
+    report = make_report(run(home), scope="all")
+    assert report["diagnostics"]["duplicate_responses"] == 1
+    assert report["diagnostics"]["reused_response_ids"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert "reused_response_ids" in report["coverage"]["gaps"]
+
+
+def test_no_candidates_in_window_is_a_coverage_gap(home, capsys):
+    assert (
+        main(
+            cli_args(
+                home,
+                "--as-of",
+                "2026-09-28T00:00:00+00:00",
+                "--strict",
+                "--format",
+                "json",
+            )
+        )
+        == 3
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["totals"]["responses"] == 0
+    assert report["coverage"]["status"] == "partial"
+    assert report["coverage"]["logs_read"] == 0
+    assert report["diagnostics"]["no_candidates_in_window"] == 1
+    assert "no_candidates_in_window" in report["coverage"]["gaps"]
+
+
+def test_unreadable_log_is_reported_as_a_gap(home):
+    (home / "child.jsonl").unlink()
+    (home / "child.jsonl").mkdir()
+    report = make_report(run(home))
+    assert report["diagnostics"]["unreadable_logs"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert "unreadable_logs" in report["coverage"]["gaps"]
+
+
+def test_truncated_log_is_reported_as_a_gap(home, monkeypatch):
+    real_open = Path.open
+
+    class Truncated:
+        def __init__(self, stream):
+            self._stream = stream
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return self._stream.__exit__(*args)
+
+        def seek(self, *args):
+            return self._stream.seek(*args)
+
+        def readline(self, size=-1):
+            return b""
+
+    def patched(self, *args, **kwargs):
+        stream = real_open(self, *args, **kwargs)
+        if self.name == "child.jsonl":
+            return Truncated(stream)
+        return stream
+
+    monkeypatch.setattr(Path, "open", patched)
+    report = make_report(run(home))
+    assert report["diagnostics"]["truncated_logs"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert "truncated_logs" in report["coverage"]["gaps"]
+
+
+def test_unverified_context_ownership_is_reported_as_a_gap(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=NULL,created_at_ms=NULL WHERE id='child'"
+        )
+    write(home, "child", [context(), response()])
+    report = make_report(run(home))
+    assert report["diagnostics"]["unverified_context_ownership"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert "unverified_context_ownership" in report["coverage"]["gaps"]
+
+
+def test_zero_index_hints_are_unknown_not_the_epoch(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=0,created_at_ms=0,"
+            "updated_at=0,updated_at_ms=0 WHERE id='child'"
+        )
+    report = make_report(run(home))
+    # A zero hint is no timestamp at all: the thread is scanned instead of
+    # being filed in 1970 and skipped, and its age stays unknown.
+    assert report["totals"]["responses"] == 2
+    assert report["diagnostics"]["unverified_context_ownership"] == 1
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_non_utf8_rollout_bytes_are_reported_not_counted(home):
+    write(home, "child", [context(), response()])
+    with (home / "child.jsonl").open("ab") as stream:
+        stream.write(b'{"type":"token_usage_record","payload":{"x":"\xff\xfe"}}\n')
+    report = make_report(run(home))
+    assert report["diagnostics"]["malformed_lines"] == 1
+    assert report["totals"]["responses"] == 2
+    assert report["coverage"]["status"] == "partial"
+
+
+def test_by_day_groups_each_local_day(home):
+    write(
+        home,
+        "child",
+        [
+            context(at="2026-09-29T02:00:00Z"),
+            response(rid="day-one", at="2026-09-29T02:00:00Z"),
+            context(turn="two", at="2026-09-30T02:00:00Z"),
+            response(turn="two", rid="day-two", at="2026-09-30T02:00:00Z"),
+            context(turn="three", at="2026-09-28T16:30:00Z"),
+            response(turn="three", rid="local-edge", at="2026-09-28T16:30:00Z"),
+        ],
+    )
+    start = instant("2026-09-29T00:00:00+08:00")
+    end = instant("2026-10-01T00:00:00+08:00")
+    report = make_report(collect(home, start, end, as_of=end))
+    assert {row["day"] for row in report["by_day"]} == {"2026-09-29", "2026-09-30"}
+    # Three child records plus the untouched nested thread record.
+    assert report["totals"]["responses"] == 4
+
+
+def test_iana_timezone_selects_the_requested_local_day(home, capsys):
+    zone = None
+    try:
+        zone = parse_zone("Asia/Shanghai")
+    except ValueError:
+        pytest.skip("IANA timezone data is not installed on this host")
+    assert zone is not None
+    assert main(
+        [
+            "--codex-home",
+            str(home),
+            "--date",
+            "2026-09-29",
+            "--timezone",
+            "Asia/Shanghai",
+            "--as-of",
+            END.isoformat(),
+            "--format",
+            "json",
+        ]
+    ) == 0
+    window = json.loads(capsys.readouterr().out)["window"]
+    assert window["start_inclusive"] == "2026-09-29T00:00:00+08:00"
+    assert window["end_exclusive"] == "2026-09-30T00:00:00+08:00"
+
+
+def test_unexpected_failure_uses_the_documented_exit_code(home, monkeypatch, capsys):
+    def boom(*args, **kwargs):
+        raise RuntimeError("synthetic failure")
+
+    monkeypatch.setattr(subagent_usage, "make_report", boom)
+    assert main(cli_args(home)) == 2
+    assert "unexpected RuntimeError" in capsys.readouterr().err

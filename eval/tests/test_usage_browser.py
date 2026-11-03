@@ -154,3 +154,18 @@ def test_empty_and_untrusted_labels_render_without_execution(chart):
     page.reload()
     assert "No recorded usage" in page.locator("#breakdown").inner_text()
     assert page.locator("rect.segment").count() == 0
+
+
+def test_unreadable_embedded_data_is_reported_not_a_blank_chart(chart):
+    page, report, path = chart
+    text = path.read_text(encoding="utf-8")
+    marker = 'type="application/json">'
+    start = text.index(marker) + len(marker)
+    end = text.index("</script>", start)
+    path.write_text(text[:start] + "{not json" + text[end:], encoding="utf-8")
+    page.reload()
+    coverage = page.locator("#coverage")
+    assert "could not be read" in coverage.inner_text()
+    assert "partial" in (coverage.get_attribute("class") or "")
+    assert page.locator("rect.segment").count() == 0
+    assert page.locator("#save-svg").is_disabled()

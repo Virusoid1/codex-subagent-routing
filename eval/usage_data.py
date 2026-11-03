@@ -28,10 +28,15 @@ TOKEN_FIELDS = (
     "total_tokens",
 )
 ROOT_SOURCES = {"cli", "vscode", "exec", "appServer", "app_server"}
+# Informational counters describe expected shapes of the host log. Every other
+# non-zero counter is a coverage gap: it means a record was dropped, could not
+# be attributed, or could not be scanned at all.
 INFORMATIONAL = {
+    # A repeated copy of one record carries no new usage.
     "duplicate_responses",
-    "foreign_usage_records",
+    # Cumulative legacy notifications are never summed into request counts.
     "legacy_token_events",
+    # Inherited parent history is excluded from attribution by design.
     "inherited_contexts",
 }
 
@@ -149,12 +154,14 @@ def read_index(home: Path) -> dict[str, Thread]:
                 raise ValueError("Invalid thread ID or rollout path in index")
 
             def timestamp(name: str) -> datetime | None:
+                # A zero hint is an absent timestamp, not the Unix epoch:
+                # reading it as 1970 would misfile the thread as ancient
+                # instead of leaving its age unknown.
                 milliseconds = data.get(name + "_ms")
-                return (
-                    epoch(milliseconds, 1000)
-                    if milliseconds is not None
-                    else epoch(data.get(name))
-                )
+                if milliseconds:
+                    return epoch(milliseconds, 1000)
+                seconds = data.get(name)
+                return epoch(seconds) if seconds else None
 
             path = Path(data["rollout_path"])
             if not path.is_absolute():
@@ -257,6 +264,10 @@ def collect(
         )
     ]
     diagnostics: Counter[str] = Counter()
+    if not candidates:
+        # Nothing was selected for a non-empty window: the report would claim
+        # complete coverage over data it never looked at.
+        diagnostics["no_candidates_in_window"] += 1
     raw: dict[str, dict[str, Any]] = {}
     conflicts: set[str] = set()
     raw_contexts: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -391,6 +402,10 @@ def collect(
                     previous = raw.get(rid)
                     if previous is not None:
                         diagnostics["duplicate_responses"] += 1
+                        if previous["thread_id"] != record["thread_id"]:
+                            # One response id claimed by two threads is a reused
+                            # identifier, not a repeated copy of one record.
+                            diagnostics["reused_response_ids"] += 1
                         if any(
                             previous[k] != record[k]
                             for k in ("thread_id", "turn_id", "usage")
@@ -630,6 +645,9 @@ def make_report(
         },
         "coverage": {
             "status": "partial" if problems else "complete_for_indexed_candidates",
+            # The named gaps behind a partial status, so a reader can tell an
+            # excluded record from a record that was never counted.
+            "gaps": sorted(problems),
             "indexed_threads": snapshot.indexed_threads,
             "logs_read": len(snapshot.sources),
             "scan_all": snapshot.scan_all,

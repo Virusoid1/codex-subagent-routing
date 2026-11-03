@@ -255,6 +255,11 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, OSError, sqlite3.Error) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    except Exception as exc:  # KeyboardInterrupt and SystemExit stay uncaught.
+        # The documented contract is exit 2 for unusable input or output, so an
+        # unexpected failure is reported instead of escaping as a traceback.
+        print(f"error: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

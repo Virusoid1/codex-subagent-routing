@@ -53,3 +53,30 @@ test('unknown effort and arbitrary model names are distinct data', () => {
   ], 'responses', true);
   assert.equal(view.bars[0].segments.length, 2);
 });
+
+test('an unreadable embedded payload is reported instead of a blank chart', () => {
+  const classes = [];
+  const elements = {
+    'report-data': { textContent: '{not json' },
+    'usage-chart': { replaceChildren() { this.cleared = true; } },
+    'breakdown': { replaceChildren() { this.cleared = true; } },
+    'breakdown-total': { replaceChildren() { this.cleared = true; } },
+    'coverage': {
+      textContent: '',
+      classList: { add(name) { classes.push(name); } },
+    },
+    'save-svg': { disabled: false },
+  };
+  global.document = { getElementById: id => elements[id] };
+  try {
+    const path = require.resolve('../assets/usage-chart.js');
+    delete require.cache[path];
+    require(path);
+  } finally {
+    delete global.document;
+  }
+  assert.match(elements.coverage.textContent, /could not be read/);
+  assert.ok(classes.includes('partial'));
+  assert.equal(elements['save-svg'].disabled, true);
+  assert.equal(elements['usage-chart'].cleared, true);
+});

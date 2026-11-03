@@ -85,7 +85,7 @@ python eval/subagent_usage.py --date 2026-09-29 --timezone +08:00 --scan-all --s
 
 JSON contains totals, agent-role groups, model/effort groups, daily groups, diagnostics and coverage metadata. Role summaries count each active thread once even when it changes model. `--details` adds response and thread records; it requires JSON. CSV contains model/effort groups, and writes coverage diagnostics to stderr. Potential spreadsheet formula prefixes in CSV string fields are escaped.
 
-Table, JSON and CSV default to `--scope child`, including all descendant depths. **HTML defaults to `--scope all`** so both main and child usage are available. An explicit scope always takes precedence. `--scope root` selects positively identified main threads. `--scope all` also exposes threads whose role cannot be resolved. `--root-thread` selects a subtree; the scope filter still applies. IDs for filtering are available through a detailed JSON report.
+Table, JSON and CSV default to `--scope child`, including all descendant depths. **HTML defaults to `--scope all`** so both main and child usage are available. The table format is the default output and, like JSON and CSV, lists child roles only. An explicit scope always takes precedence. `--scope root` selects positively identified main threads. `--scope all` also exposes threads whose role cannot be resolved. `--root-thread` selects a subtree; the scope filter still applies. IDs for filtering are available through a detailed JSON report.
 
 ### Interactive HTML comparison
 
@@ -121,6 +121,7 @@ Before sharing reports or opening issues, read [SECURITY.md](../SECURITY.md). Ev
 | `tokens_excluding_cached_input` | `total_tokens - cached_input_tokens`, matching dashboards that omit cached input |
 | `estimated_cost` | A user-price estimate, or `null` when any selected response is unpriced; never a claim of actual billing |
 | `known_estimated_cost` | Subtotal for priced responses, accompanied by `priced_responses`; not the full cost of a partially priced group |
+| `coverage.gaps` | Names of the diagnostics that made the coverage status `partial` |
 
 Input tokens already include cached input; output tokens already include reasoning tokens. Do not add those subsets to `total_tokens` again. The raw token components are retained in JSON and CSV. Active-thread counts across model/effort rows can overlap when a worker changes profile; the overall total counts each worker once. New-thread and response counts are different denominators.
 
@@ -146,22 +147,26 @@ The source field and rollout `session_meta` can supply missing parent edges. Unk
 
 For each selected candidate log it captures a byte boundary, reads that prefix, and hashes it. It first collects context and response metadata, then joins `token_usage_record` to `turn_context` by **thread ID + turn ID**. This handles context records that arrive after usage records. The current model stored on the thread is never used to overwrite historical attribution. Contradictory contexts remain unknown; conflicting duplicate responses are excluded. Response records copied into another thread's inherited history are not counted there.
 
-Contexts predating the thread's creation, or explicitly belonging to another thread, are excluded from model attribution, initial-model groups and route-change counts. Creation time comes from the index, with matching `session_meta.timestamp` as a fallback. For a child or an unknown-role thread without a creation boundary, only an explicit matching context owner can establish attribution. Otherwise `unverified_context_ownership` makes coverage partial. `inherited_contexts` counts excluded history as informational evidence and does not alone make coverage partial.
+Contexts predating the thread's creation, or explicitly belonging to another thread, are excluded from model attribution, initial-model groups and route-change counts. Creation time comes from the index, with matching `session_meta.timestamp` as a fallback. A zero index timestamp means an absent time, not the Unix epoch, so an unknown age never becomes an ancient thread. For a child or an unknown-role thread without a creation boundary, only an explicit matching context owner can establish attribution. Otherwise `unverified_context_ownership` makes coverage partial. `inherited_contexts` counts excluded history as informational evidence and does not alone make coverage partial.
+
+Only three diagnostics are informational and never make coverage partial: `duplicate_responses` (a repeated copy of one record carries no new usage), `legacy_token_events` (cumulative notifications that are never summed into request counts) and `inherited_contexts` (parent history excluded from attribution by design). Every other non-zero diagnostic is a coverage gap. A usage record that was dropped is therefore a gap: `foreign_usage_records` — a record whose thread does not own it — marks the run partial, because that response was never counted.
 
 `context_model` identifies the model in the local runtime context. A requested route, a runtime context and the backend actually served by a gateway are distinct evidence. This tool does not independently prove gateway model identity. Per-response usage records measure recorded responses; failures or retries without those records require provider or gateway evidence.
 
 ### Candidate selection and coverage
 
-Default candidate selection uses the index's creation/update timestamps, then filters individual events by their actual timestamps. `--scan-all` avoids reliance on those time hints. Both modes cover **indexed local Codex logs only**: unindexed logs, other clients, direct API calls and remote-only sessions are outside coverage. Archived threads are included when their indexed logs are accessible.
+Default candidate selection uses the index's creation/update timestamps, then filters individual events by their actual timestamps. A zero index timestamp is read as unknown, so such a thread is scanned instead of being filed in 1970 and skipped. `--scan-all` avoids reliance on those time hints. Both modes cover **indexed local Codex logs only**: unindexed logs, other clients, direct API calls and remote-only sessions are outside coverage. Archived threads are included when their indexed logs are accessible.
 
-Older `token_count` events are cumulative/notification records and are never summed into request counts. A legacy-only thread makes coverage partial. Missing or unreadable logs, incomplete trailing lines, malformed usage, missing response IDs, unknown contexts and unresolved ancestry are also reported. Diagnostics cover scanned candidates before output filters; a narrow model or subtree filter does not hide collection problems elsewhere in the scanned data.
+Older `token_count` events are cumulative/notification records and are never summed into request counts. A legacy-only thread makes coverage partial. Missing or unreadable logs, incomplete trailing lines, malformed usage, missing response IDs, unknown contexts and unresolved ancestry are also reported. A response id claimed by two threads is reported separately as `reused_response_ids`, because that is a reused identifier rather than a repeated copy of one record; both records are then excluded. Diagnostics cover scanned candidates before output filters; a narrow model or subtree filter does not hide collection problems elsewhere in the scanned data.
+
+`--as-of` is a cutoff on event time. When no indexed thread falls in the requested window — an empty index, no recorded activity inside the window, or a cutoff earlier than the window start — nothing was scanned, and the run is reported as the `no_candidates_in_window` gap: coverage becomes partial and `--strict` exits 3, so an empty result is never presented as complete coverage. The JSON report names the gaps behind a partial status in `coverage.gaps`.
 
 `complete_for_indexed_candidates` means no detected gaps in the supported records scanned, not completeness against an account bill. Active files can change during collection: the per-file byte boundary and `--as-of` make the scope explicit, but they do not create an atomic snapshot of the whole machine. Use preserved inputs plus detailed fingerprints for repeatable audits.
 
 ### Exit codes
 
 - `0`: report produced; inspect its coverage status when not using `--strict`.
-- `2`: invalid arguments, unsupported or unstable index, inaccessible input, or output failure.
+- `2`: invalid arguments, unsupported or unstable index, inaccessible input, output failure, or an unexpected internal failure reported as an error rather than a traceback.
 - `3`: report produced with detected coverage gaps and `--strict` enabled.
 
 ## Optional price estimates
@@ -192,9 +197,9 @@ python -m pytest eval/tests -q --ignore=eval/tests/test_usage_browser.py --cov=u
 node --test eval/tests/chart.test.cjs
 ```
 
-The suite covers parent/child separation, nested agents, cross-day boundaries, worker reuse, inherited/late/conflicting contexts, diagnostics before subtree filtering, deduplication, compaction, stale index hints, legacy formats, malformed records, privacy, prices, CSV/HTML escaping and source/output protection. Closed and live WAL fixtures check that committed usage metadata is preserved and source file hashes and file sets remain unchanged. Capture tests cover concurrent commits, checkpoints, bounded failures and temporary-file cleanup. The Node tests use only built-in modules and check chart aggregation, shared scaling, effort grouping, token definitions, empty data and tiny segments.
+The suite covers parent/child separation, nested agents, cross-day boundaries, multi-day grouping, worker reuse, inherited/late/conflicting contexts, diagnostics before subtree filtering, deduplication, reused response identifiers, compaction, stale index hints, zero index timestamps, legacy formats, malformed and non-UTF-8 records, unreadable and truncated logs, unverified context ownership, privacy, prices, CSV/HTML escaping, the table format, per-format scope defaults, `--strict` exit codes and source/output protection. Closed and live WAL fixtures check that committed usage metadata is preserved and source file hashes and file sets remain unchanged. Capture tests cover concurrent commits, checkpoints, bounded failures and temporary-file cleanup. The Node tests use only built-in modules and check chart aggregation, shared scaling, effort grouping, token definitions, empty data and tiny segments.
 
-Optional browser tests exercise the offline page, controls, actual SVG bar-height ratios, mobile layout, keyboard focus, SVG downloads and untrusted labels. Without Playwright or Chromium these tests are skipped; they are not needed to run the evaluator. To enable them:
+Optional browser tests exercise the offline page, controls, actual SVG bar-height ratios, mobile layout, keyboard focus, SVG downloads, untrusted labels and an unreadable embedded payload. Without Playwright or Chromium these tests are skipped; they are not needed to run the evaluator. To enable them:
 
 ```sh
 python -m pip install -r eval/requirements-browser.txt

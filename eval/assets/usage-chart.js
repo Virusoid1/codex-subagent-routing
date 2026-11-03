@@ -87,14 +87,27 @@
   }
   if (typeof document === 'undefined') return;
 
-  const data = JSON.parse(document.getElementById('report-data').textContent);
   const get = id => document.getElementById(id);
   const svg = get('usage-chart');
   const metricControl = get('metric');
   const effortControl = get('show-effort');
+  const setText = (id, text) => { get(id).textContent = text; };
+  let data;
+  try {
+    data = JSON.parse(get('report-data').textContent);
+  } catch (error) {
+    // An unreadable payload is reported on the page: a blank chart must never
+    // be mistaken for a report without gaps.
+    svg.replaceChildren();
+    get('breakdown').replaceChildren();
+    get('breakdown-total').replaceChildren();
+    get('coverage').classList.add('partial');
+    setText('coverage', 'The embedded report data could not be read: ' + error.message);
+    get('save-svg').disabled = true;
+    return;
+  }
   const roleName = role => role === 'root' ? 'Main agents' : 'Subagents';
   const included = role => data.filters.scope === 'all' || data.filters.scope === role;
-  const setText = (id, text) => { get(id).textContent = text; };
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
