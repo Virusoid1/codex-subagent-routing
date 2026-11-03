@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import sqlite3
@@ -22,7 +23,6 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "install.py"
 MANIFEST = ROOT / "scripts" / "install-manifest.json"
-PACKAGE = ROOT / "skills" / "codex-subagent-routing"
 
 install_spec = importlib.util.spec_from_file_location("routing_install", SCRIPT)
 assert install_spec is not None and install_spec.loader is not None
@@ -74,6 +74,41 @@ def plan_token(result: subprocess.CompletedProcess[str]) -> str:
     match = re.search(r"^Plan SHA256: ([0-9a-f]{64})$", result.stdout, re.MULTILINE)
     assert match is not None, result.stdout
     return match.group(1)
+
+
+def make_junction(link: Path, target: Path) -> bool:
+    """Create a Windows directory junction, which needs no symlink privilege."""
+    if os.name != "nt":
+        return False
+    result = subprocess.run(
+        ["cmd", "/c", "mklink", "/J", str(link), str(target)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.returncode == 0
+
+
+def tracked_file_hashes() -> dict[str, str]:
+    """Hash every tracked file in this checkout to detect source mutations."""
+    result = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        pytest.skip("git is unavailable")
+    hashes: dict[str, str] = {}
+    for relative in result.stdout.split("\0"):
+        if not relative:
+            continue
+        path = ROOT / relative
+        try:
+            hashes[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError as exc:
+            pytest.skip(f"tracked file unreadable: {relative} ({exc})")
+    return hashes
 
 
 def make_synthetic_checkout(root: Path) -> Path:
@@ -716,6 +751,7 @@ def test_failed_copy_leaves_failure_evidence_and_preserves_other_files(
     )
     plan = install.plan_files(source_root, "minimal", manifest)
     destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
 
     def fail_after_copy(root: Path, relative: str) -> bytes:
         (root / "concurrent-file.txt").write_text("preserve", encoding="utf-8")
@@ -723,7 +759,7 @@ def test_failed_copy_leaves_failure_evidence_and_preserves_other_files(
 
     monkeypatch.setattr(install, "_read_target", fail_after_copy)
     with pytest.raises(install.InstallError, match="synthetic verification failure"):
-        install.apply_plan(plan, destination)
+        install.apply_plan(plan, destination, fingerprint)
 
     failure = json.loads(
         (destination / "installation-failure.json").read_text(encoding="utf-8")
@@ -745,6 +781,7 @@ def test_failure_marker_conflict_is_explicit_and_preserved(
     )
     plan = install.plan_files(source_root, "minimal", manifest)
     destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
     marker_content = b"concurrent failure evidence\n"
 
     def fail_and_claim_marker(root: Path, relative: str) -> bytes:
@@ -755,7 +792,7 @@ def test_failure_marker_conflict_is_explicit_and_preserved(
     with pytest.raises(
         install.InstallError, match="failure evidence could not be written"
     ) as error:
-        install.apply_plan(plan, destination)
+        install.apply_plan(plan, destination, fingerprint)
 
     assert "synthetic copy verification failure" in str(error.value)
     assert (destination / "installation-failure.json").read_bytes() == marker_content
@@ -774,6 +811,7 @@ def test_failed_pre_receipt_exact_set_check_leaves_no_success_receipt(
     )
     plan = install.plan_files(source_root, "minimal", manifest)
     destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
     verify_tree = install._verify_tree
 
     def add_unexpected_file(
@@ -786,7 +824,7 @@ def test_failed_pre_receipt_exact_set_check_leaves_no_success_receipt(
 
     monkeypatch.setattr(install, "_verify_tree", add_unexpected_file)
     with pytest.raises(install.InstallError, match="file set differs"):
-        install.apply_plan(plan, destination)
+        install.apply_plan(plan, destination, fingerprint)
 
     assert not (destination / "installation.json").exists()
     failure = json.loads(
@@ -809,6 +847,7 @@ def test_receipt_verification_failure_removes_only_its_owned_receipt(
     )
     plan = install.plan_files(source_root, "minimal", manifest)
     destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
     read_target = install._read_target
 
     def fail_receipt_read(root: Path, relative: str) -> bytes:
@@ -819,7 +858,7 @@ def test_receipt_verification_failure_removes_only_its_owned_receipt(
 
     monkeypatch.setattr(install, "_read_target", fail_receipt_read)
     with pytest.raises(install.InstallError, match="failure record invalidates"):
-        install.apply_plan(plan, destination)
+        install.apply_plan(plan, destination, fingerprint)
 
     assert not (destination / "installation.json").exists()
     failure = json.loads(
@@ -934,3 +973,832 @@ def test_full_install_contains_only_allowlist_and_runs_offline(tmp_path: Path) -
     assert "Save chart as SVG" in html
     assert html_output.resolve().is_relative_to(tmp_path.resolve())
     assert not html_output.resolve().is_relative_to(home.resolve())
+
+
+def test_apply_refuses_junction_destination_parent(tmp_path: Path) -> None:
+    real_parent = tmp_path / "real-parent"
+    real_parent.mkdir()
+    linked_parent = tmp_path / "linked-parent"
+    if not make_junction(linked_parent, real_parent):
+        pytest.skip("Windows junctions unavailable")
+
+    result = run_installer(linked_parent / "skill", "--apply", "--expect-plan", "0" * 64)
+
+    assert result.returncode != 0
+    assert "symlink or reparse point" in result.stderr
+    assert list(real_parent.iterdir()) == []
+
+
+def test_apply_refuses_junction_destination(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    destination = tmp_path / "skill-link"
+    if not make_junction(destination, outside):
+        pytest.skip("Windows junctions unavailable")
+
+    result = run_installer(destination, "--apply", "--expect-plan", "0" * 64)
+
+    assert result.returncode != 0
+    assert "already exists" in result.stderr
+    assert list(outside.iterdir()) == []
+
+
+def test_manifest_rejects_junction_source(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "source.txt").write_text("outside", encoding="utf-8")
+    if not make_junction(source_root / "linked-dir", outside):
+        pytest.skip("Windows junctions unavailable")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "linked-dir/source.txt", "target": "copy.txt", "mode": "minimal"}],
+    )
+
+    with pytest.raises(install.InstallError, match="symlink|reparse"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_apply_rejects_source_changed_after_planning(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    (source_root / "payload.txt").write_text("changed payload", encoding="utf-8")
+
+    with pytest.raises(install.InstallError, match="changed after planning"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not destination.exists()
+
+
+def test_apply_rejects_manifest_changed_after_planning(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    manifest.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "files": [
+                    {"source": "payload.txt", "target": "renamed.txt", "mode": "minimal"}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(install.InstallError, match="manifest changed after planning"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not destination.exists()
+
+
+def test_apply_plan_requires_the_matching_fingerprint(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+
+    with pytest.raises(install.InstallError, match="fingerprint does not match"):
+        install.apply_plan(plan, destination, "0" * 64)
+    with pytest.raises(install.InstallError, match="64-character SHA256"):
+        install.apply_plan(plan, destination, "not-a-token")
+
+    assert not destination.exists()
+
+
+def test_apply_verifies_the_tree_again_after_the_receipt(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    verify_tree = install._verify_tree
+    receipt_flags: list[bool] = []
+
+    def record(root: Path, expected_targets: set[str], *, include_receipt: bool = True) -> None:
+        receipt_flags.append(include_receipt)
+        verify_tree(root, expected_targets, include_receipt=include_receipt)
+
+    monkeypatch.setattr(install, "_verify_tree", record)
+    install.apply_plan(plan, destination, fingerprint)
+
+    assert receipt_flags == [False, True]
+    assert (destination / "installation.json").is_file()
+
+
+def test_failure_record_names_the_failure_reason(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+
+    def fail_copy(root: Path, relative: str) -> bytes:
+        raise install.InstallError("installed file could not be created: payload.txt")
+
+    monkeypatch.setattr(install, "_read_target", fail_copy)
+    with pytest.raises(install.InstallError, match="installed file could not be created"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    failure = json.loads(
+        (destination / "installation-failure.json").read_text(encoding="utf-8")
+    )
+    assert failure["status"] == "failed"
+    assert failure["error_type"] == "InstallError"
+    assert failure["error"] == "installed file could not be created: payload.txt"
+
+
+def test_failure_record_reason_is_bounded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+
+    def fail_copy(root: Path, relative: str) -> bytes:
+        raise install.InstallError("x" * 900)
+
+    monkeypatch.setattr(install, "_read_target", fail_copy)
+    with pytest.raises(install.InstallError):
+        install.apply_plan(plan, destination, fingerprint)
+
+    failure = json.loads(
+        (destination / "installation-failure.json").read_text(encoding="utf-8")
+    )
+    assert len(failure["error"]) <= install.MAX_FAILURE_REASON
+    assert failure["error"].endswith("...")
+
+
+def test_main_reports_unexpected_os_errors_as_install_errors(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    configure_main_checkout(tmp_path, monkeypatch)
+
+    def fail_plan(*args: object, **kwargs: object) -> object:
+        raise OSError("simulated device failure")
+
+    monkeypatch.setattr(install, "plan_files", fail_plan)
+
+    assert install.main(["--destination", str(tmp_path / "installed")]) == 2
+
+    assert "Install error:" in capsys.readouterr().err
+
+
+def test_manifest_rejects_missing_source_file(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "missing.txt", "target": "copy.txt", "mode": "minimal"}],
+    )
+
+    with pytest.raises(install.InstallError, match="source file is unavailable"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_manifest_rejects_directory_source(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "adir").mkdir()
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "adir", "target": "copy.txt", "mode": "minimal"}],
+    )
+
+    with pytest.raises(install.InstallError, match="not a regular file"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_apply_refuses_replay_of_a_used_fingerprint(tmp_path: Path) -> None:
+    destination = tmp_path / "skill"
+    preview = run_installer(destination)
+    assert preview.returncode == 0, preview.stderr
+    token = plan_token(preview)
+
+    first = run_installer(destination, "--apply", "--expect-plan", token)
+    assert first.returncode == 0, first.stderr
+
+    replay = run_installer(destination, "--apply", "--expect-plan", token)
+
+    assert replay.returncode != 0
+    assert "already exists" in replay.stderr
+    assert (destination / "installation.json").is_file()
+
+
+def test_apply_refuses_destination_created_after_the_preview(tmp_path: Path) -> None:
+    destination = tmp_path / "skill"
+    preview = run_installer(destination)
+    assert preview.returncode == 0, preview.stderr
+    destination.mkdir()
+    (destination / "user-file.txt").write_text("user data", encoding="utf-8")
+
+    result = run_installer(destination, "--apply", "--expect-plan", plan_token(preview))
+
+    assert result.returncode != 0
+    assert "already exists" in result.stderr
+    assert sorted(path.name for path in destination.iterdir()) == ["user-file.txt"]
+
+
+@pytest.mark.parametrize("name", ["技能-测试", "my skill folder", "a·b—c"])
+def test_apply_supports_non_ascii_and_spaced_destinations(
+    tmp_path: Path, name: str
+) -> None:
+    destination = tmp_path / name
+    preview = run_installer(destination)
+    assert preview.returncode == 0, preview.stderr
+
+    result = run_installer(destination, "--apply", "--expect-plan", plan_token(preview))
+
+    assert result.returncode == 0, result.stderr
+    receipt = json.loads((destination / "installation.json").read_text(encoding="utf-8"))
+    assert receipt["mode"] == "minimal"
+    assert (destination / "SKILL.md").is_file()
+
+
+def test_apply_accepts_an_uppercase_fingerprint(tmp_path: Path) -> None:
+    destination = tmp_path / "skill"
+    preview = run_installer(destination)
+    assert preview.returncode == 0, preview.stderr
+
+    result = run_installer(destination, "--apply", "--expect-plan", plan_token(preview).upper())
+
+    assert result.returncode == 0, result.stderr
+    assert (destination / "installation.json").is_file()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows filesystems ignore case")
+def test_apply_accepts_a_destination_that_differs_only_in_case(tmp_path: Path) -> None:
+    destination = tmp_path / "skill"
+    preview = run_installer(destination)
+    assert preview.returncode == 0, preview.stderr
+
+    result = run_installer(tmp_path / "SKILL", "--apply", "--expect-plan", plan_token(preview))
+
+    assert result.returncode == 0, result.stderr
+    assert (tmp_path / "SKILL" / "installation.json").is_file()
+
+
+@pytest.mark.parametrize("name", ["NUL", "nul.txt", "COM1", "LPT9.log", "aux"])
+def test_apply_rejects_reserved_windows_device_names(tmp_path: Path, name: str) -> None:
+    result = run_installer(tmp_path / name, "--apply", "--expect-plan", "0" * 64)
+
+    assert result.returncode != 0
+    assert "reserved Windows device name" in result.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("name", ["trailing ", "trailing."])
+def test_apply_rejects_destination_names_ending_with_space_or_dot(
+    tmp_path: Path, name: str
+) -> None:
+    result = run_installer(tmp_path / name, "--apply", "--expect-plan", "0" * 64)
+
+    assert result.returncode != 0
+    assert "must not end with a space or a dot" in result.stderr
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "codex-subagent-routing",
+        "技能-测试",
+        "my skill folder",
+        "a·b—c",
+        "COM10",
+        "auxiliary.md",
+        "NULLED.md",
+        ".hidden",
+    ],
+)
+def test_destination_leaf_rules_accept_ordinary_names(name: str) -> None:
+    install._validate_destination_leaf(name)
+
+
+def test_apply_leaves_the_source_checkout_byte_identical(tmp_path: Path) -> None:
+    destination = tmp_path / "skill"
+    before = tracked_file_hashes()
+    preview = run_installer(destination, "--mode", "full")
+    assert preview.returncode == 0, preview.stderr
+
+    result = run_installer(
+        destination, "--mode", "full", "--apply", "--expect-plan", plan_token(preview)
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert tracked_file_hashes() == before
+    assert (destination / "installation.json").is_file()
+
+
+def test_apply_creates_nested_target_directories(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [
+            {
+                "source": "payload.txt",
+                "target": "nested/dir/payload.txt",
+                "mode": "minimal",
+            }
+        ],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+
+    install.apply_plan(plan, destination, fingerprint)
+
+    assert (destination / "nested" / "dir" / "payload.txt").read_bytes() == b"payload"
+    receipt = json.loads((destination / "installation.json").read_text(encoding="utf-8"))
+    assert receipt["files"] == {
+        "nested/dir/payload.txt": hashlib.sha256(b"payload").hexdigest()
+    }
+
+
+def test_apply_refuses_a_destination_that_appears_before_the_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    existing = tmp_path / "existing"
+    existing.mkdir()
+    fingerprint = install.plan_fingerprint(plan, existing)
+    monkeypatch.setattr(install, "validate_destination", lambda destination, root: existing)
+
+    with pytest.raises(install.InstallError, match="appeared before installation"):
+        install.apply_plan(plan, existing, fingerprint)
+
+    assert list(existing.iterdir()) == []
+
+
+def test_apply_refuses_a_source_changed_before_the_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    original_read = install._read_source
+    calls = {"count": 0}
+
+    def flaky_read(root: Path, relative: str) -> bytes:
+        calls["count"] += 1
+        content = original_read(root, relative)
+        if calls["count"] >= 3 and relative.endswith("payload.txt"):
+            return content + b" changed"
+        return content
+
+    monkeypatch.setattr(install, "_read_source", flaky_read)
+    with pytest.raises(install.InstallError, match="changed before copy"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").exists()
+
+
+def test_apply_refuses_a_source_changed_after_the_copy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    original_read = install._read_source
+    calls = {"count": 0}
+
+    def flaky_read(root: Path, relative: str) -> bytes:
+        calls["count"] += 1
+        content = original_read(root, relative)
+        if calls["count"] >= 4 and relative.endswith("payload.txt"):
+            return content + b" changed"
+        return content
+
+    monkeypatch.setattr(install, "_read_source", flaky_read)
+    with pytest.raises(install.InstallError, match="source and installed file differ"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("threshold", "message"),
+    [
+        (5, "manifest changed during installation"),
+        (6, "manifest changed before receipt creation"),
+    ],
+)
+def test_apply_refuses_a_manifest_changed_during_installation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, threshold: int, message: str
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    original_read = install._read_source
+    calls = {"count": 0}
+
+    def flaky_read(root: Path, relative: str) -> bytes:
+        calls["count"] += 1
+        content = original_read(root, relative)
+        if calls["count"] >= threshold and relative.endswith("install-manifest.json"):
+            return content + b" "
+        return content
+
+    monkeypatch.setattr(install, "_read_source", flaky_read)
+    with pytest.raises(install.InstallError, match=message):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").exists()
+
+
+def test_apply_reports_a_receipt_that_cannot_be_created(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    original_read = install._read_source
+    manifest_reads = {"count": 0}
+
+    def block_receipt(root: Path, relative: str) -> bytes:
+        content = original_read(root, relative)
+        if relative.endswith("install-manifest.json"):
+            manifest_reads["count"] += 1
+            if manifest_reads["count"] >= 3:
+                (destination / "installation.json").mkdir(exist_ok=True)
+        return content
+
+    monkeypatch.setattr(install, "_read_source", block_receipt)
+    with pytest.raises(install.InstallError, match="receipt could not be created"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").is_file()
+
+
+def test_apply_reports_a_receipt_that_fails_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    original_read = install._read_target
+
+    def corrupt_receipt(root: Path, relative: str) -> bytes:
+        if relative == "installation.json":
+            return b"corrupted receipt"
+        return original_read(root, relative)
+
+    monkeypatch.setattr(install, "_read_target", corrupt_receipt)
+    with pytest.raises(install.InstallError, match="receipt failed verification"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").exists()
+
+
+def test_read_target_reports_missing_and_irregular_installed_files(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "installed"
+    root.mkdir()
+    (root / "payload.txt").write_text("payload", encoding="utf-8")
+    (root / "adir").mkdir()
+
+    with pytest.raises(install.InstallError, match="installed file is unavailable"):
+        install._read_target(root, "missing.txt")
+    with pytest.raises(install.InstallError, match="not regular"):
+        install._read_target(root, "adir")
+    with pytest.raises(install.InstallError, match="non-directory parent"):
+        install._read_target(root, "payload.txt/child.txt")
+
+
+def test_remove_owned_receipt_only_deletes_its_own_file(tmp_path: Path) -> None:
+    path = tmp_path / "installation.json"
+    path.write_bytes(b"owned")
+    identity = install._file_identity(path.lstat())
+
+    assert install._remove_owned_receipt(path, identity, b"owned") is True
+    assert not path.exists()
+
+    path.write_bytes(b"owned")
+    identity = install._file_identity(path.lstat())
+    assert install._remove_owned_receipt(path, identity, b"different") is False
+    assert install._remove_owned_receipt(path, (identity[0], identity[1] + 1), b"owned") is False
+    assert install._remove_owned_receipt(path, (identity[0], 0), b"owned") is False
+    assert install._remove_owned_receipt(path, None, b"owned") is False
+    assert install._remove_owned_receipt(tmp_path / "missing.json", identity, b"owned") is False
+    assert path.exists()
+
+
+def test_verify_installer_file_rejects_a_missing_or_irregular_installer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(install, "INSTALLER_PATH", tmp_path / "install.py")
+    with pytest.raises(install.InstallError, match="installer file is unavailable"):
+        install._verify_installer_file()
+
+    directory = tmp_path / "scripts"
+    directory.mkdir()
+    monkeypatch.setattr(install, "INSTALLER_PATH", directory)
+    with pytest.raises(install.InstallError, match="installer is not a regular file"):
+        install._verify_installer_file()
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows raises for mixed drives")
+def test_is_within_rejects_paths_on_another_drive() -> None:
+    assert install._is_within(Path("D:/other"), Path("C:/root")) is False
+
+
+def test_manifest_rejects_case_colliding_path_components(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    manifest = write_test_manifest(
+        source_root,
+        [
+            {"source": "Docs/a.txt", "target": "one.txt", "mode": "minimal"},
+            {"source": "docs/b.txt", "target": "two.txt", "mode": "minimal"},
+        ],
+    )
+
+    with pytest.raises(install.InstallError, match="case collision"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_read_manifest_reports_a_missing_or_irregular_manifest(tmp_path: Path) -> None:
+    with pytest.raises(install.InstallError, match="installation manifest is unavailable"):
+        install.read_manifest(tmp_path / "missing.json")
+
+    directory = tmp_path / "manifest.json"
+    directory.mkdir()
+    with pytest.raises(install.InstallError, match="not a regular file"):
+        install.read_manifest(directory)
+
+
+def test_manifest_rejects_a_source_whose_parent_is_a_file(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt/child.txt", "target": "copy.txt", "mode": "minimal"}],
+    )
+
+    with pytest.raises(install.InstallError, match="non-directory parent"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_plan_files_accepts_the_default_and_relative_manifest_paths(
+    tmp_path: Path,
+) -> None:
+    root = make_synthetic_checkout(tmp_path / "checkout").parents[1]
+
+    default_plan = install.plan_files(root, "minimal")
+    relative_plan = install.plan_files(root, "minimal", "scripts/install-manifest.json")
+
+    assert default_plan.manifest_source == "scripts/install-manifest.json"
+    assert relative_plan.manifest_source == "scripts/install-manifest.json"
+    assert default_plan.manifest_sha256 == relative_plan.manifest_sha256
+
+
+def test_manifest_source_changed_while_read_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    payload = source_root / "payload.txt"
+    payload.write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    original_read_bytes = Path.read_bytes
+
+    def flaky_read_bytes(self: Path) -> bytes:
+        content = original_read_bytes(self)
+        if self == payload:
+            payload.write_text("payload changed", encoding="utf-8")
+        return content
+
+    monkeypatch.setattr(Path, "read_bytes", flaky_read_bytes)
+    with pytest.raises(install.InstallError, match="changed while being read"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_validate_destination_refuses_existing_and_unusable_targets(
+    tmp_path: Path,
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    existing = tmp_path / "existing"
+    existing.mkdir()
+
+    with pytest.raises(install.InstallError, match="already exists"):
+        install.validate_destination(existing, source_root)
+    with pytest.raises(install.InstallError, match="complete skill folder"):
+        install.validate_destination(Path(tmp_path.anchor), source_root)
+    with pytest.raises(install.InstallError, match="cannot be resolved"):
+        install.validate_destination(tmp_path / "absent", tmp_path / "absent-source")
+
+
+def test_destination_leaf_rules_reject_device_names_and_trailing_characters() -> None:
+    with pytest.raises(install.InstallError, match="reserved Windows device name"):
+        install._validate_destination_leaf("NUL")
+    with pytest.raises(install.InstallError, match="must not end with a space or a dot"):
+        install._validate_destination_leaf("trailing ")
+    with pytest.raises(install.InstallError, match="must not end with a space or a dot"):
+        install._validate_destination_leaf("trailing.")
+    assert install._destination_leaf("") == ""
+    install._validate_destination_leaf("")
+    install._validate_destination_leaf(".")
+
+
+def test_plan_files_rejects_a_manifest_that_selects_no_files(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    manifest = write_test_manifest(source_root, [])
+
+    with pytest.raises(install.InstallError, match="selects no files"):
+        install.plan_files(source_root, "minimal", manifest)
+
+
+def test_apply_reuses_a_created_target_directory(tmp_path: Path) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "one.txt").write_text("one", encoding="utf-8")
+    (source_root / "two.txt").write_text("two", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [
+            {"source": "one.txt", "target": "shared/one.txt", "mode": "minimal"},
+            {"source": "two.txt", "target": "shared/two.txt", "mode": "minimal"},
+        ],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+
+    install.apply_plan(plan, destination, fingerprint)
+
+    assert (destination / "shared" / "one.txt").read_bytes() == b"one"
+    assert (destination / "shared" / "two.txt").read_bytes() == b"two"
+
+
+def test_apply_reports_an_installed_file_that_cannot_be_created(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+
+    def missing_parent(root: Path, relative: str, created: set[Path]) -> Path:
+        return root / "missing-dir" / "payload.txt"
+
+    monkeypatch.setattr(install, "_target_file", missing_parent)
+    with pytest.raises(install.InstallError, match="installed file could not be created"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").exists()
+
+
+def test_apply_reports_an_installed_file_that_fails_verification(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+
+    def tamper_copy(root: Path, relative: str) -> bytes:
+        return b"tampered"
+
+    monkeypatch.setattr(install, "_read_target", tamper_copy)
+    with pytest.raises(install.InstallError, match="installed file failed verification"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    assert not (destination / "installation.json").exists()
+
+
+def test_apply_reports_a_receipt_that_cannot_be_removed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source_root = tmp_path / "source"
+    source_root.mkdir()
+    (source_root / "payload.txt").write_text("payload", encoding="utf-8")
+    manifest = write_test_manifest(
+        source_root,
+        [{"source": "payload.txt", "target": "payload.txt", "mode": "minimal"}],
+    )
+    plan = install.plan_files(source_root, "minimal", manifest)
+    destination = tmp_path / "installed"
+    fingerprint = install.plan_fingerprint(plan, destination)
+    original_read = install._read_target
+
+    def tamper_receipt(root: Path, relative: str) -> bytes:
+        if relative == "installation.json":
+            (root / "installation.json").write_bytes(b"tampered receipt")
+            return b"tampered receipt"
+        return original_read(root, relative)
+
+    monkeypatch.setattr(install, "_read_target", tamper_receipt)
+    with pytest.raises(install.InstallError, match="receipt may remain"):
+        install.apply_plan(plan, destination, fingerprint)
+
+    failure = json.loads(
+        (destination / "installation-failure.json").read_text(encoding="utf-8")
+    )
+    assert failure["receipt_removed"] is False

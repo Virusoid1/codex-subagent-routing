@@ -20,6 +20,17 @@ SOURCE_ROOT = INSTALLER_PATH.parent.parent
 MANIFEST_PATH = INSTALLER_PATH.with_name("install-manifest.json")
 REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
 RESERVED_TARGETS = ("installation.json", "installation-failure.json")
+MAX_FAILURE_REASON = 500
+RESERVED_DEVICE_NAMES = frozenset(
+    {
+        "CON",
+        "PRN",
+        "AUX",
+        "NUL",
+        *(f"COM{index}" for index in range(1, 10)),
+        *(f"LPT{index}" for index in range(1, 10)),
+    }
+)
 
 
 class InstallError(Exception):
@@ -339,9 +350,33 @@ def plan_files(
     )
 
 
+def _destination_leaf(value: str) -> str:
+    """Return the final component of a user-supplied destination string."""
+    trimmed = value.rstrip("/\\")
+    if not trimmed:
+        return ""
+    return trimmed.replace("\\", "/").rsplit("/", 1)[-1]
+
+
+def _validate_destination_leaf(value: str) -> None:
+    """Reject Windows device names and names ending with a space or a dot."""
+    leaf = _destination_leaf(value)
+    if not leaf or leaf in {".", ".."}:
+        return
+    if leaf.endswith((" ", ".")):
+        raise InstallError(
+            f"destination name must not end with a space or a dot: '{leaf}'"
+        )
+    if leaf.split(".", 1)[0].upper() in RESERVED_DEVICE_NAMES:
+        raise InstallError(
+            f"destination must not use the reserved Windows device name: '{leaf}'"
+        )
+
+
 def validate_destination(
     destination: str | os.PathLike[str], source_root: str | os.PathLike[str]
 ) -> Path:
+    _validate_destination_leaf(os.fspath(destination))
     target = _absolute_path(destination)
     if not target.name:
         raise InstallError("destination must name a complete skill folder")
@@ -364,8 +399,8 @@ def plan_fingerprint(plan: InstallPlan, destination: str | os.PathLike[str]) -> 
     resolved_destination = target.parent.resolve(strict=True) / target.name
     payload = {
         "schema_version": 1,
-        "source": str(plan.source_root.resolve(strict=True)),
-        "destination": str(resolved_destination),
+        "source": os.path.normcase(str(plan.source_root.resolve(strict=True))),
+        "destination": os.path.normcase(str(resolved_destination)),
         "mode": plan.mode,
         "manifest_sha256": plan.manifest_sha256,
         "files": [
@@ -441,6 +476,14 @@ def _verify_destination_root(root: Path) -> None:
         raise InstallError("destination is no longer a directory")
 
 
+def _failure_reason(error: Exception) -> str:
+    """Describe a failure in a bounded, storable form."""
+    reason = str(error).strip() or type(error).__name__
+    if len(reason) > MAX_FAILURE_REASON:
+        return reason[: MAX_FAILURE_REASON - 3] + "..."
+    return reason
+
+
 def _record_failure(
     destination: Path, mode: str, error: Exception, receipt_removed: bool | None
 ) -> None:
@@ -450,6 +493,7 @@ def _record_failure(
         "mode": mode,
         "status": "failed",
         "error_type": type(error).__name__,
+        "error": _failure_reason(error),
         "message": "This failure record invalidates any installation.json receipt. "
         "Do not use partial files as a completed install.",
     }
@@ -525,8 +569,23 @@ def _verify_tree(
         raise InstallError("destination file set differs from the manifest allowlist")
 
 
-def apply_plan(plan: InstallPlan, destination: str | os.PathLike[str]) -> Path:
+def apply_plan(
+    plan: InstallPlan,
+    destination: str | os.PathLike[str],
+    expected_fingerprint: str,
+) -> Path:
+    if not isinstance(expected_fingerprint, str) or not re.fullmatch(
+        r"[0-9a-fA-F]{64}", expected_fingerprint
+    ):
+        raise InstallError(
+            "expected plan fingerprint must be a 64-character SHA256 value"
+        )
     target_root = validate_destination(destination, plan.source_root)
+    if expected_fingerprint.casefold() != plan_fingerprint(plan, target_root):
+        raise InstallError(
+            "plan fingerprint does not match this preview; rerun the dry-run and use "
+            "its --expect-plan value"
+        )
     if hashlib.sha256(_read_source(plan.source_root, plan.manifest_source)).hexdigest() != (
         plan.manifest_sha256
     ):
@@ -604,6 +663,7 @@ def apply_plan(plan: InstallPlan, destination: str | os.PathLike[str]) -> Path:
             raise InstallError("installation receipt could not be created") from exc
         if _read_target(target_root, "installation.json") != receipt_content:
             raise InstallError("installation receipt failed verification")
+        _verify_tree(target_root, expected_targets, include_receipt=True)
     except Exception as exc:
         receipt_removed = (
             _remove_owned_receipt(receipt_path, receipt_identity, receipt_content)
@@ -687,8 +747,8 @@ def main(argv: list[str] | None = None) -> int:
                 f"--expect-plan {fingerprint}."
             )
             return 0
-        installed = apply_plan(plan, destination)
-    except InstallError as exc:
+        installed = apply_plan(plan, destination, fingerprint)
+    except (InstallError, OSError, ValueError) as exc:
         print(f"Install error: {exc}", file=sys.stderr)
         return 2
 
