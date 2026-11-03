@@ -17,6 +17,11 @@ efforts = ["high", "xhigh"]
 id = "gpt-6-luna"
 workers = ["gpt-6-luna"]
 
+# Terra is a caller only in this example and may assign Luna.
+[[callers]]
+id = "gpt-6.1-terra"
+workers = ["gpt-6-luna"]
+
 [[callers]]
 id = "gpt-6.1-sol"
 workers = ["gpt-6-luna", "gpt-6.1-sol"]

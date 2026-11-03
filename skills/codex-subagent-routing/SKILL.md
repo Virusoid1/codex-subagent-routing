@@ -34,7 +34,7 @@ Prefer comparable accepted-task evidence, then dated benchmarks with exact model
 
 Reuse compatible available roles and relevant task skills; do not invent them or infer a model from a role. Check availability/pins; do not assume parent context transfers.
 
-Before dispatch, verify exact model AND effort after role pins, defaults, aliases, inheritance and fork settings, using the host contract's supported controls. If a compliant pair cannot be expressed and verified, keep work with the caller. Follow-ups preserve settings unless the host supports changing them; revalidate any change. Never exceed the current pool or cancel running work solely because policy changed.
+Before dispatch, verify exact model AND effort after role pins, defaults, aliases, inheritance and fork settings, using the host contract's supported controls. Verified compliant inherited or role-pinned settings need no redundant overrides. If a compliant pair cannot be expressed and verified, keep work with the caller. Follow-ups preserve settings unless the host supports changing them; revalidate any change. Never exceed the current pool or cancel running work solely because policy changed.
 
 Compare existing and new workers without a default preference. Before reuse, check role/instructions, effective model/effort, availability, context relevance/freshness and required independence. Compare remaining completion cost, including handoff, rereading, waiting and rework; prior spend alone does not justify reuse. Correct superseded assumptions where reliable; use fresh context when conflicting history or required independence makes reuse unsuitable, without automatically upgrading the model. For unrelated work while a worker is busy, wait or select another suitable worker.
 

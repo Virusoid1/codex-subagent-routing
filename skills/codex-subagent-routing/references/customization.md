@@ -24,9 +24,9 @@ The example is deliberately different from the bundled default:
 | --- | --- |
 | Default objective | `balanced` |
 | Worker pool | Luna/max and Sol/high or xhigh |
-| Luna caller | Luna workers only |
+| Luna or Terra caller | Luna workers only |
 | Sol or Astra caller | Luna or Sol workers |
-| Astra worker | Excluded; Astra can still be the caller |
+| Terra or Astra worker | Excluded; both can still be callers |
 
 This is a starting point, not a benchmark-backed recommendation. It does not alter `codex-personal.toml`, whose default remains `efficiency`. Do not edit the installed example as your active configuration.
 
@@ -47,7 +47,7 @@ Keep `schema_version = 1`. A model listed in `models` is not automatically avail
 Common edits:
 
 - **Change the default:** set `default_objective = "quality"`. It changes selection priorities, not the worker pool, and does not force the highest-tier model.
-- **Remove a worker model:** remove its `[[models]]` block and its references from every `workers` list. Keep a caller-only entry if that model may still assign work; the example does this for Astra.
+- **Remove a worker model:** remove its `[[models]]` block and its references from every `workers` list. Keep a caller-only entry if that model may still assign work; the example does this for Terra and Astra.
 - **Restrict efforts:** narrow a model's `efforts` list, then verify that the remaining values are supported by the live host. Do not infer support from a label or another provider's model.
 - **Change who may assign whom:** edit the caller allowlists explicitly. A broader future policy needs the user's authorization and must still respect governing constraints; switching profiles cannot bypass a ceiling already applying to an assignment.
 

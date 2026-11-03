@@ -25,7 +25,7 @@ For Terra/xhigh or max, compare task-relevant eligible alternatives, including l
 | `xhigh` | Select for a concrete need for deeper reasoning across interacting constraints, when the expected benefit outweighs added time/tokens. Include eligible Sol/high or xhigh pairs in the comparison. |
 | `max` | Reserve for a specific sustained reasoning need or relevant accepted-task evidence; compare eligible alternatives and total cost. Neither price nor availability alone justifies it. |
 
-Do not run an effort ladder or duplicate tasks to select a route. Terra's broader API effort support does not expand the personal pool. A coding role does not pin an effort; supply the chosen pair explicitly.
+Do not run an effort ladder or duplicate tasks to select a route. Terra's broader API effort support does not expand the personal pool. Do not infer effort from a role label. Verify the effective model/effort, retaining compliant inherited or role-pinned settings; use explicit overrides only when needed and supported.
 
 ## Task comparisons
 

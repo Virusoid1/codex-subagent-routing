@@ -8,7 +8,7 @@ GPT-6.1 Terra requires Codex CLI **0.159.0+** ([official model documentation](ht
 
 Custom roles use TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. Precedence, highest to lowest: role TOML `model` and `model_reasoning_effort` pins, explicit spawn settings, `[agents]` defaults, parent values. A model-only choice may inherit or default the effort: verify both. Live spawn surfaces can use different field names, so follow their current schemas for per-call settings.
 
-Use verified inherited model/effort settings when compliant and useful; otherwise select the pair explicitly through supported controls. With `fork_turns`, full-history forks inherit settings and do not accept overrides. To select a different pair, use `none` and a self-contained handoff, or another live-schema-supported mode that permits overrides. Inherited Ultra remains outside the bundled worker pool. Do not assume other Codex surfaces expose the same fields.
+Use verified inherited or role-pinned model/effort settings when compliant and useful; no redundant explicit overrides are required. When the effective pair must change, use supported controls and resolve any conflicting role pins. With `fork_turns`, full-history forks inherit settings and do not accept overrides. To select a different pair, use `none` and a self-contained handoff, or another live-schema-supported mode that permits overrides. Inherited Ultra remains outside the bundled worker pool. Do not assume other Codex surfaces expose the same fields.
 
 On the current collaboration surface, `followup_task` continues an existing worker, starting a turn when idle or delivering instructions during active work; `send_message` does not wake an idle worker. Neither exposes model, effort or role overrides. Check the live schema before using another host's controls; a follow-up does not clear prior context or replace role instructions.
 
@@ -22,13 +22,14 @@ The concrete model/effort examples below use the bundled `codex-personal` policy
 
 | Situation | Required check |
 | --- | --- |
+| Verified inherited or role-pinned pair | Verify both effective settings against the policy, immediate caller's allowance, user constraints and live host support. A Terra/high caller may use a full-history fork with a compatible unpinned role when the inherited Terra/high pair is verified and eligible. |
 | Luna/max with supported explicit overrides | `model="gpt-6-luna"`, `reasoning_effort="max"`, compatible fork mode such as `fork_turns="none"`; no inherited Ultra or unspecified effort. |
-| Terra route in the personal pool | `model="gpt-6.1-terra"` with explicit `medium`, `high`, `xhigh` or `max`; check current host support and caller allowance. Do not inherit Luna/max or use `gpt-5.6-terra` as an alias. |
-| Sol route in the personal pool | `model="gpt-6.1-sol"` with the selected `high`, `xhigh` or `max`; never historical `gpt-6-sol` or policy-excluded medium. |
-| Bare role, model-only setting or pinned role | Resolve pins/defaults/inheritance; use a compatible role and explicit supported settings. If compliance cannot be established, retain work with the caller, without changing global settings. |
+| Terra with supported explicit overrides | `model="gpt-6.1-terra"` with explicit `medium`, `high`, `xhigh` or `max`; check current host support and caller allowance. Do not inherit Luna/max or use `gpt-5.6-terra` as an alias. |
+| Sol with supported explicit overrides | `model="gpt-6.1-sol"` with the selected `high`, `xhigh` or `max`; never historical `gpt-6-sol` or policy-excluded medium. |
+| Bare role, model-only setting or pinned role | Resolve pins/defaults/inheritance and verify the effective pair. Retain compliant settings; use explicit supported controls only when a change is needed. If compliance cannot be established, retain work with the caller, without changing global settings. |
 | Existing worker or changed policy | Verify the effective pair before further assignment. A follow-up preserves settings unless a supported host control changes them. |
 
-Every explicit-override row needs a fork mode that accepts overrides: a full-history fork inherits the parent's settings and cannot take the requested pair, so it does not satisfy any row above.
+The three explicit-override examples require a fork mode that accepts overrides, such as `fork_turns="none"`. Full-history forks cannot take those overrides; they remain eligible when the inherited effective pair is verified and compliant.
 
 ## Claude Code
 

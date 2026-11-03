@@ -136,7 +136,9 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 
 如果 Codex 项目需要单独的模型池或调用者上限，Full 模式包含一个未激活的示例 `profiles/codex-custom.example.toml` 和一份[自定义指南](skills/codex-subagent-routing/references/customization.md)。Minimal 模式两者都不包含；已有用户策略仍可通过核心[策略契约](skills/codex-subagent-routing/references/profiles.md)使用。若要借助示例和指南新建策略，请使用 Full 包或可信源码检出。可将示例复制到目标项目的 `routing-policy.toml`，再修改文档规定的字段。两种安装模式都不会自动创建或选择项目策略。请将用户自己的策略副本放在已安装技能包之外，并在技能调用中显式指定，或在项目现有的 `AGENTS.md` 路由规则中增加一条简短说明。技能不会按文件名自动发现策略。任务偏好应写在普通项目指令中，不要添加未文档化的 TOML 字段。
 
-原生角色文件与路由策略分开：策略规定模型/档位限制和调用者上限，角色描述子代理的职责和指令。Full 模式额外提供角色模板和[配置指南](skills/codex-subagent-routing/references/configuration-guide.md)；Minimal 模式仍可在技能包外创建或自定义用户自己的原生角色。安装模板不会注册或激活角色。
+示例的子代理模型池仍只有 Luna/max 和 Sol/high 或 xhigh。Terra 仅作为调用者，可以派发 Luna；示例不会继承个人默认策略中允许 Terra 作为子代理的设置。
+
+原生角色文件与路由策略分开：策略规定模型/档位限制和调用者上限，角色描述子代理的职责和指令。Full 模式额外提供角色模板和[配置指南](skills/codex-subagent-routing/references/configuration-guide.md)；Minimal 模式仍可在技能包外创建或自定义用户自己的原生角色。安装模板不会注册或激活角色。已验证且合规的继承设置或角色固定设置无需重复显式覆盖；宿主契约和调用者上限仍然适用。
 
 显式指定的任务策略优先于项目选择；两者都没有时才使用内置 Codex 默认策略。更高层级的限制和调用者上限始终适用。显式目标只改变本次调用所选策略的默认目标，不会改变模型池或约束。策略无效时应报告问题，不要静默回退。字段校验和路径解析见[自定义指南](skills/codex-subagent-routing/references/customization.md)。
 

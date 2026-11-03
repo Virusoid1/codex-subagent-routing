@@ -300,7 +300,7 @@ def test_personal_policy_matches_documented_pool() -> None:
     assert all(worker in models for workers in callers.values() for worker in workers)
 
 
-def test_example_policy_is_inert_and_caller_only_astra() -> None:
+def test_example_policy_is_inert_with_caller_only_terra_and_astra() -> None:
     example = tomllib.loads(
         (PACKAGE / "profiles" / "codex-custom.example.toml").read_text(encoding="utf-8")
     )
@@ -315,7 +315,13 @@ def test_example_policy_is_inert_and_caller_only_astra() -> None:
         "gpt-6-luna": ["max"],
         "gpt-6.1-sol": ["high", "xhigh"],
     }
-    assert "gpt-6-astra" in callers
+    assert callers == {
+        "gpt-6-luna": ["gpt-6-luna"],
+        "gpt-6.1-terra": ["gpt-6-luna"],
+        "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-sol"],
+        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-sol"],
+    }
+    assert "gpt-6.1-terra" not in models
     assert "gpt-6-astra" not in models
     assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
     assert all(worker in models for workers in callers.values() for worker in workers)
