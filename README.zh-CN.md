@@ -19,14 +19,15 @@
 
 在 Codex 中，没有选择自定义策略时：
 
-- **默认目标是 `efficiency`。** 有界编程与调查优先考虑 Terra `high`，包括新功能、跨文件修改、重构和测试。简单提取、机械修改和验证成本低的重复任务保留 Luna `max`。`balanced` 使用相同的初始偏好。
-- **根据具体收益选择推理强度和更大模型。** 较简单的写作、视觉或电脑操作仍可用 Terra `medium`；`xhigh`/`max` 需要明确推理收益，并在调用者实际可用的模型池内比较。只有策略、调用者上限、用户约束和已验证的宿主支持均允许时，才纳入 Sol。有理由且策略允许时，可直接选择 Sol 或 Astra，不必先让较小模型失败。
+- **默认目标为 `efficiency`。** 在 `balanced` 和 `efficiency` 下，预期行为已知或容易查证、范围明确的编程与调查，优先选 Terra `high`。宿主支持时，规则明确、容易核对的机械修改可用 Luna `max`。解读给定材料可用 Terra `medium`，梳理相互影响的约束可用 `xhigh`，需要给出一套完整且可检验的推导时再考虑 `max`。
+- **Sol 6.2。** 跨组件问题有多种解释，且能用一次针对性检查区分时，选 `high`。成本敏感的高强度任务优先选 `xhigh`，例如后一步排查依赖前一步的结果。只有预算敏感、且主要按补丁质量验收时才考虑 `max`。若要回答仓库中未明确写出的行为，也可考虑 Sol 6.1 `max`。
+- **Astra 6.2。** 判断范围明确、时限紧，而且有具体理由选 Astra 时，可用 `medium`。判断错误会导致昂贵返工、预算又允许时，直接选 `high`。如果多个这类决策相互依赖、必须一起推演才能验证，选 `xhigh`，这也是子代理上限。[查看所有模型与档位的选择条件](skills/codex-subagent-routing/references/profiles.md#personal-effort-choices)
 - **主代理保持不变，包括 Ultra。** 子代理遵守直接父代理的模型上限，不使用 Ultra。
 - **精简版与全量版使用相同的路由策略。** 全量版增加评估和自定义资源，不改变默认行为。
 
 具体规则见[目标档位](#选择目标)和[允许的模型与推理档位](#内置模型策略)。显式选择的自定义策略会替换这些默认值；Claude Code 需要另行明确配置模型池。
 
-Terra 是此策略中 Luna 的上位替代。编程默认 `high` 是用户选择的偏好；官方建议从 `medium` 开始。[2026-10-27 核查的资料](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) 尚不能证明本地质量、延迟或成本改善。
+这些偏好参考了[2026-11-19 核查的 Sol 与 Astra 资料](skills/codex-subagent-routing/references/benchmark-evidence.md#astra-and-sol-evidence-checked-2026-11-19)；本地效果仍未验证。Terra 是此策略中 Luna 的上位替代。编程默认 `high` 是用户选择的偏好；官方建议从 `medium` 开始。[2026-10-27 核查的资料](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) 尚不能证明本地质量、延迟或成本改善。
 
 ## 项目包含什么
 
@@ -122,15 +123,7 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 | `balanced` 平衡 | 综合考虑质量、延迟和总完成成本。 |
 | `efficiency` 节省 **（默认）** | 在相同必要验收标准下，优先降低总完成成本。 |
 
-对于内置 Codex 模型池：
-
-- **平衡档：** 有界编程与调查优先考虑 Terra/high，包括中等复杂度和需要探索的任务。
-- **节省档：** 使用相同的 Terra 编程偏好；简单重复工作保留 Luna/max，较简单的写作或视觉任务可用 Terra/medium。
-- **高质量档：** 根据相关可靠性证据比较，不带较小模型优先偏好。
-
-涉及耦合不变量、困难因果推理或高代价返工时，若 Sol 符合派发条件，可直接选择，不必先让较小模型失败。Terra/xhigh 或 max 需要具体推理收益，并与符合派发条件的其他选项比较；仅在允许且可用时纳入 Sol。Terra 调用者比较 Luna/Terra 选项，包括可用的较低强度 Terra；Sol 被排除本身不能成为提高强度的理由。
-
-显式目标只覆盖本次调用的默认值，不改变权限、验收标准或直接父代理的模型上限。
+目标只对本次调用生效，不改变权限、验收标准、所选模型池或直接父代理的上限。个人配置的偏好见[默认路由策略](#默认路由策略)。
 
 ## 自定义路由
 
@@ -150,12 +143,13 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 | --- | --- |
 | Luna（`gpt-6-luna`） | `max` |
 | Terra（`gpt-6.1-terra`） | `medium`、`high`、`xhigh`、`max` |
-| Sol（`gpt-6.1-sol`） | `high`、`xhigh`、`max` |
-| Astra（`gpt-6-astra`） | `medium`、`high`、`xhigh` |
+| Sol（`gpt-6.2-sol`） | `high`、`xhigh`、`max` |
+| Astra（`gpt-6.2-astra`） | `medium`、`high`、`xhigh` |
+| 旧版 Sol（`gpt-6.1-sol`），保留用于仓库问答 | `max` |
 
-**父代理上限：** Luna 只能派发 Luna；Terra 可派发 Luna 或 Terra；Sol 可派发 Luna、Terra 或 Sol；Astra 可派发此模型池中的任意模型。每一层嵌套派发都受直接父代理的上限约束。这是策略上限，不是通用性能排名。
+**父代理上限：** Luna 只能派发 Luna；Terra 可派发 Luna 或 Terra；Sol 6.2 可派发 Luna、Terra、旧版 Sol 或 Sol 6.2；Astra 6.2 可派发模型池中的任意子代理。旧版 Sol 6.1 和 Astra 6 调用者只能派发 Luna、Terra 或旧版 Sol。每一层嵌套派发都受直接父代理的上限约束。这是策略上限，不是通用性能排名。
 
-子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。内置调用者是 `gpt-6-luna`、`gpt-6.1-terra`、`gpt-6.1-sol` 和 `gpt-6-astra`；其他主代理模型需要自定义策略，否则任务留在调用方。
+子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。内置调用者是 `gpt-6-luna`、`gpt-6.1-terra`、`gpt-6.1-sol`、`gpt-6.2-sol`、`gpt-6.2-astra` 和 `gpt-6-astra`；其他主代理模型需要自定义策略，否则任务留在调用方。
 
 **Claude Code：** 项目提供宿主指引与角色模板，但未内置可直接派发的供应商模型池。请先[配置匹配的策略](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool)，不要从别名推断供应商映射。
 

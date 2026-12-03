@@ -1,4 +1,5 @@
 # Routing policy data read by the skill, not a native Codex agent definition.
+# Task selection for every allowed effort is in the installed skill's references/profiles.md under "Personal effort choices".
 schema_version = 1
 id = "codex-personal"
 host = "codex"
@@ -14,10 +15,17 @@ efforts = ["medium", "high", "xhigh", "max"]
 
 [[models]]
 id = "gpt-6.1-sol"
+efforts = ["max"]
+
+# Prefer xhigh for cost-sensitive, high-intensity work.
+# Reserve max for budget-sensitive tasks whose primary acceptance criterion is patch quality.
+[[models]]
+id = "gpt-6.2-sol"
 efforts = ["high", "xhigh", "max"]
 
+# Choose high directly when rework would be costly and the budget allows. The worker ceiling is xhigh.
 [[models]]
-id = "gpt-6-astra"
+id = "gpt-6.2-astra"
 efforts = ["medium", "high", "xhigh"]
 
 # The immediate caller's effort does not expand this worker pool.
@@ -30,9 +38,18 @@ id = "gpt-6.1-terra"
 workers = ["gpt-6-luna", "gpt-6.1-terra"]
 
 [[callers]]
+id = "gpt-6.2-sol"
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol"]
+
+[[callers]]
+id = "gpt-6.2-astra"
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"]
+
+# Earlier callers retain only workers from their original allowlists.
+[[callers]]
 id = "gpt-6.1-sol"
 workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"]
 
 [[callers]]
 id = "gpt-6-astra"
-workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"]

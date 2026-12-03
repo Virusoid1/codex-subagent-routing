@@ -286,15 +286,18 @@ def test_personal_policy_matches_documented_pool() -> None:
     assert models == {
         "gpt-6-luna": ["max"],
         "gpt-6.1-terra": ["medium", "high", "xhigh", "max"],
-        "gpt-6.1-sol": ["high", "xhigh", "max"],
-        "gpt-6-astra": ["medium", "high", "xhigh"],
+        "gpt-6.1-sol": ["max"],
+        "gpt-6.2-sol": ["high", "xhigh", "max"],
+        "gpt-6.2-astra": ["medium", "high", "xhigh"],
     }
     assert "gpt-6-sol" not in models
     assert callers == {
         "gpt-6-luna": ["gpt-6-luna"],
         "gpt-6.1-terra": ["gpt-6-luna", "gpt-6.1-terra"],
+        "gpt-6.2-sol": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol"],
+        "gpt-6.2-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"],
         "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"],
-        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"],
+        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"],
     }
     assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
     assert all(worker in models for workers in callers.values() for worker in workers)
@@ -313,16 +316,16 @@ def test_example_policy_is_inert_with_caller_only_terra_and_astra() -> None:
     assert example["default_objective"] == "balanced"
     assert models == {
         "gpt-6-luna": ["max"],
-        "gpt-6.1-sol": ["high", "xhigh"],
+        "gpt-6.2-sol": ["high", "xhigh"],
     }
     assert callers == {
         "gpt-6-luna": ["gpt-6-luna"],
         "gpt-6.1-terra": ["gpt-6-luna"],
-        "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-sol"],
-        "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-sol"],
+        "gpt-6.2-sol": ["gpt-6-luna", "gpt-6.2-sol"],
+        "gpt-6.2-astra": ["gpt-6-luna", "gpt-6.2-sol"],
     }
     assert "gpt-6.1-terra" not in models
-    assert "gpt-6-astra" not in models
+    assert "gpt-6.2-astra" not in models
     assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
     assert all(worker in models for workers in callers.values() for worker in workers)
 
@@ -331,7 +334,7 @@ def test_readmes_show_policy_ids_and_aligned_structure() -> None:
     readmes = [ROOT / "README.md", ROOT / "README.zh-CN.md"]
     texts = [path.read_text(encoding="utf-8") for path in readmes]
 
-    for model_id in ("gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"):
+    for model_id in ("gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-astra"):
         assert all(model_id in text for text in texts)
     assert all("efficiency" in text for text in texts)
     assert all("ultra" in text for text in texts)
@@ -499,63 +502,67 @@ def policy_callers(policy: dict[str, Any]) -> dict[str, list[str]]:
     return {caller["id"]: caller["workers"] for caller in policy["callers"]}
 
 
-def documented_family_mapping() -> dict[str, str]:
-    """Family name to model ID, as stated in references/profiles.md."""
-    match = re.search(
-        r"The names (.+?) map to (.+?) respectively\.", profiles_reference_text()
+def documented_family_mapping(text: str) -> dict[str, str]:
+    """Read the compact family/ID rows without depending on surrounding prose."""
+    rows = re.findall(
+        r"^\|\s*(Luna|Terra|Sol|Astra)\s*\|\s*`([^`]+)`\s*\|\s*$",
+        markdown_without_fenced_code(text),
+        re.MULTILINE,
     )
-    assert match, "references/profiles.md must map family names to model IDs"
-    names = [name.strip() for name in match.group(1).replace(" and ", ", ").split(",")]
-    ids = re.findall(r"`([^`]+)`", match.group(2))
-    assert len(names) == len(ids)
-    return dict(zip(names, ids))
-
-
-def test_documented_bundled_pool_matches_personal_policy() -> None:
-    pool_lines = [
-        line
-        for line in profiles_reference_text().splitlines()
-        if "The bundled pool contains" in line
-    ]
-    assert len(pool_lines) == 1
-    documented = {
-        model_id: efforts.split("/")
-        for model_id, efforts in re.findall(r"`(gpt-[^`]+)` \(([^)]+)\)", pool_lines[0])
-    }
-
-    policy = personal_policy()
-    assert policy["id"] == "codex-personal"
-    assert documented == policy_models(policy)
+    assert len(rows) == len(dict(rows)), "duplicate family mapping"
+    return dict(rows)
 
 
 def test_documented_family_names_map_to_pool_models() -> None:
-    mapping = documented_family_mapping()
+    mapping = documented_family_mapping(profiles_reference_text())
     assert mapping == {
         "Luna": "gpt-6-luna",
         "Terra": "gpt-6.1-terra",
-        "Sol": "gpt-6.1-sol",
-        "Astra": "gpt-6-astra",
+        "Sol": "gpt-6.2-sol",
+        "Astra": "gpt-6.2-astra",
     }
-    assert sorted(mapping.values()) == sorted(policy_models(personal_policy()))
-
-    order_match = re.search(r"caller order is (.+?):", profiles_reference_text())
-    assert order_match, "references/profiles.md must document the caller order"
-    assert [name.strip() for name in order_match.group(1).split(",")] == list(FAMILY_NAMES)
-    assert "preceding" in profiles_reference_text()
+    assert set(mapping.values()) | {"gpt-6.1-sol"} == set(policy_models(personal_policy()))
+    assert "gpt-6.1-sol" in profiles_reference_text()
 
 
-def test_personal_callers_follow_documented_precedence() -> None:
-    callers = policy_callers(personal_policy())
-    order = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra"]
+def test_family_mapping_rejects_duplicate_rows() -> None:
+    with pytest.raises(AssertionError, match="duplicate"):
+        documented_family_mapping("| Luna | `gpt-6-luna` |\n| Luna | `other` |")
 
-    assert list(callers) == order
-    for index, caller_id in enumerate(order):
-        assert callers[caller_id] == order[: index + 1]
+
+def assert_no_nested_ceiling_escalation(policy: dict[str, Any]) -> None:
+    models = policy_models(policy)
+    callers = policy_callers(policy)
+    assert all("ultra" not in efforts for efforts in models.values())
+    for caller, workers in callers.items():
+        for worker in workers:
+            if worker in callers:
+                assert set(callers[worker]) <= set(workers), (caller, worker)
+
+
+def test_personal_callers_do_not_expand_ceilings_by_nesting() -> None:
+    policy = personal_policy()
+    assert_no_nested_ceiling_escalation(policy)
+    callers = policy_callers(policy)
+    for legacy in ("gpt-6.1-sol", "gpt-6-astra"):
+        assert not {"gpt-6.2-sol", "gpt-6.2-astra"} & set(callers[legacy])
+    assert_no_nested_ceiling_escalation(custom_example_policy())
+
+
+@pytest.mark.parametrize("mutation", ["nested", "ultra"])
+def test_ceiling_checks_reject_escalation(mutation: str) -> None:
+    policy = personal_policy()
+    if mutation == "nested":
+        next(c for c in policy["callers"] if c["id"] == "gpt-6.1-sol")["workers"].remove("gpt-6-luna")
+    else:
+        policy["models"][0]["efforts"].append("ultra")
+    with pytest.raises(AssertionError):
+        assert_no_nested_ceiling_escalation(policy)
 
 
 def test_skill_routes_stay_inside_the_bundled_policy() -> None:
     text = skill_text()
-    mapping = documented_family_mapping()
+    mapping = documented_family_mapping(profiles_reference_text())
     models = policy_models(personal_policy())
 
     families = set(re.findall(r"\b(Luna|Terra|Sol|Astra)\b", text))
@@ -603,10 +610,10 @@ def test_objective_vocabulary_is_consistent() -> None:
 
 def test_bundled_default_objective_is_documented() -> None:
     assert personal_policy()["default_objective"] == "efficiency"
-    assert re.search(r"`codex-personal`[^.]*default[^.]*`efficiency`", skill_text())
-    assert re.search(
-        r"`codex-personal`[^.]*`default_objective`[^.]*`efficiency`",
-        profiles_reference_text(),
+    text = skill_text()
+    assert re.search(r"`codex-personal`[^.]*default[^.]*`efficiency`", text)
+    assert "../profiles/codex-personal.toml" in local_markdown_links_text(
+        profiles_reference_text()
     )
 
 

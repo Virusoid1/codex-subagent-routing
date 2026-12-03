@@ -25,11 +25,12 @@ The concrete model/effort examples below use the bundled `codex-personal` policy
 | Verified inherited or role-pinned pair | Verify both effective settings against the policy, immediate caller's allowance, user constraints and live host support. A Terra/high caller may use a full-history fork with a compatible unpinned role when the inherited Terra/high pair is verified and eligible. |
 | Luna/max with supported explicit overrides | `model="gpt-6-luna"`, `reasoning_effort="max"`, compatible fork mode such as `fork_turns="none"`; no inherited Ultra or unspecified effort. |
 | Terra with supported explicit overrides | `model="gpt-6.1-terra"` with explicit `medium`, `high`, `xhigh` or `max`; check current host support and caller allowance. Do not inherit Luna/max or use `gpt-5.6-terra` as an alias. |
-| Sol with supported explicit overrides | `model="gpt-6.1-sol"` with the selected `high`, `xhigh` or `max`; never historical `gpt-6-sol` or policy-excluded medium. |
+| Sol 6.2 with supported explicit overrides | `model="gpt-6.2-sol"` with `high`, `xhigh` or `max`; legacy `gpt-6.1-sol` is `max` only. Never substitute historical `gpt-6-sol`. |
+| Astra 6.2 with supported explicit overrides | `model="gpt-6.2-astra"` with `medium`, `high` or `xhigh`; legacy `gpt-6-astra` is caller only. |
 | Bare role, model-only setting or pinned role | Resolve pins/defaults/inheritance and verify the effective pair. Retain compliant settings; use explicit supported controls only when a change is needed. If compliance cannot be established, retain work with the caller, without changing global settings. |
 | Existing worker or changed policy | Verify the effective pair before further assignment. A follow-up preserves settings unless a supported host control changes them. |
 
-The three explicit-override examples require a fork mode that accepts overrides, such as `fork_turns="none"`. Full-history forks cannot take those overrides; they remain eligible when the inherited effective pair is verified and compliant.
+The explicit-override examples require a fork mode that accepts overrides, such as `fork_turns="none"`. The collaboration tool observed on 2026-11-19 lists 6.2 Sol and Astra, 6.1 Terra and Sol, and 6 Astra as explicit model overrides, but not Luna. Check each actual tool schema; this observation is not a universal host limit. Full-history forks cannot take those overrides; they remain eligible when the inherited effective pair is verified and compliant.
 
 ## Claude Code
 

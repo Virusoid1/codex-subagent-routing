@@ -10,7 +10,38 @@ Select the explicit current-task profile first, then the profile selected by app
 
 A file is selected by an explicit instruction, not by its filename or location. Resolve an instruction-file-relative path from that instruction file's directory; for a task prompt, use its stated base or a confirmed project root. Retain the resolved path. If a selected file is missing, unreadable, malformed, incompatible with the host, or ambiguous, report the problem and keep work with the caller; do not silently fall back to the bundled profile. An explicit invocation objective overrides only `default_objective`, never the selected pool or ceilings.
 
-The selected TOML is authoritative for allowed pairs and callers, subject to governing constraints. The bundled pool contains `gpt-6-luna` (max), `gpt-6.1-terra` (medium/high/xhigh/max), `gpt-6.1-sol` (high/xhigh/max) and `gpt-6-astra` (medium/high/xhigh). The names Luna, Terra, Sol and Astra map to `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.1-sol` and `gpt-6-astra` respectively. Its caller order is Luna, Terra, Sol, Astra: each caller may assign only itself and the models preceding it. The bundled `codex-personal` policy sets `default_objective` to `efficiency`. This is an explicit policy ceiling, not a universal performance ranking. No worker allows ultra; `gpt-6-sol` and `gpt-5.6-terra` are not aliases or fallbacks. Custom policies declare their own verified pool; host support, higher-priority restrictions and existing assignment ceilings still apply. Historical benchmarks or broader host/API support do not expand an active pool. Unknown callers stay with the caller; no profile changes main-agent settings or global defaults.
+The selected TOML is authoritative for allowed pairs and callers, subject to governing constraints and live host support. For the bundled policy, these family names refer only to these exact IDs:
+
+| Family | Exact ID |
+| --- | --- |
+| Luna | `gpt-6-luna` |
+| Terra | `gpt-6.1-terra` |
+| Sol | `gpt-6.2-sol` |
+| Astra | `gpt-6.2-astra` |
+| Legacy Sol | `gpt-6.1-sol` (max only) |
+
+Legacy `gpt-6-astra` is a caller only, with its original Luna, Terra and legacy Sol allowlist; legacy `gpt-6.1-sol` has the same caller allowlist. `gpt-6-sol` and `gpt-5.6-terra` are not aliases or fallbacks. Read the TOML for the pool, efforts, default objective and immediate-caller limits; those limits are policy, not a universal performance ranking. Custom policies declare their own verified pool. Historical benchmarks or broader host/API support do not expand it. Unknown callers stay with the caller; no profile changes main-agent settings or global defaults.
+
+## Personal effort choices
+
+Use these preferences with the bundled Codex policy or a personal policy that adopts them. First filter by the immediate caller, live host and hard budget or deadline. Under `balanced` and `efficiency`, Terra/high is the starting preference for bounded coding against a known or readily verifiable contract. Under `quality`, choose for first-pass reliability within the same constraints. The effort names apply within each model family.
+
+| Model and effort | When to select it |
+| --- | --- |
+| Luna/max | The mapping is specified and the whole result is cheap to check, such as an exact extraction or mechanical edit. If source meaning needs interpretation, consider Terra. |
+| Terra/medium | The source and desired outcome are clear, but a person would need some judgment to produce the result. Examples include summarizing supplied material for a reader or interpreting a screen with a visible end state. |
+| Terra/high | Implement, trace or review a bounded behavior when the expected contract is known or can be checked from source or tests. A feature spanning several files can still fit here. |
+| Terra/xhigh | The contract is known, but several constraints interact. For example, check retry, ordering and cancellation cases against a specified state machine. If the hard part is identifying which component owns the behavior, compare eligible Sol/high. |
+| Terra/max | The main deliverable needs a sustained, checkable argument within the same bounded problem, such as deriving why an invariant holds across every transition. Choose this over Terra/xhigh when shorter case checks would leave the central claim open. A Terra caller can make this choice within its own ceiling. |
+| GPT-6.1 Sol/max | For a source-backed answer about implicit repository behavior, such as which hook takes precedence when two defaults interact. Prefer Terra/high for a direct source trace. Compare 6.2 Sol when the deliverable also requires diagnosis or a patch. |
+| GPT-6.2 Sol/high | A consequential relationship is still unknown. For example, competing explanations point to different state owners and a focused observation can distinguish them. Use it for a bounded diagnosis or change that depends on resolving that uncertainty. |
+| GPT-6.2 Sol/xhigh | Prefer for cost-sensitive, high-intensity reasoning. Examples include interpreting successive observations to diagnose interacting failures, or carrying a derivation across several dependent steps. |
+| GPT-6.2 Sol/max | Reserve for **both** budget sensitivity and patch quality as the primary acceptance criterion. For example, the reviewer will judge whether the diff is mergeable, including behavior, tests and maintainability. A code change alone does not satisfy both conditions. |
+| Astra/medium | A tight deadline favors a short, bounded judgment, and there is a concrete reason to prefer Astra for the decision. For example, reconcile conflicting evidence for a time-limited review where the reader can check the cited sources. If speed is the only consideration, compare Terra or Sol. |
+| Astra/high | Choose directly when a wrong decision would force costly downstream work and the budget permits, even when cost also matters. For example, the chosen compatibility contract will guide multiple consumers before integration can expose errors. |
+| Astra/xhigh | Choose when costly rework combines with a chain of dependent decisions that must be reasoned through together before credible validation. For example, compatibility rules, migration order and rollback guarantees each depend on the others. An expensive but isolated decision still fits Astra/high. This is the worker ceiling. |
+
+When conditions overlap, an affordable Astra/high takes precedence for costly rework. Use Astra/xhigh only for the additional reasoning need above. Otherwise use Sol/xhigh for cost-sensitive intensive work, with Sol/max as the narrow patch exception. If a hard limit excludes a preferred pair, reconsider eligible options against the original deliverable. A Terra caller compares Luna and Terra. An unavailable model or an unused tier is never a reason to raise effort.
 
 ## Policy freshness and existing workers
 

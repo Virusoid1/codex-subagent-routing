@@ -1,8 +1,41 @@
 # Capability evidence for routing
 
+## Astra and Sol evidence checked 2026-11-19
+
+**Astra at the efforts this policy permits.** Artificial Analysis reports higher rounded Intelligence Index v5.0.1 scores and lower average API cost per benchmark task for GPT-6.2 Astra at each matched effort. The index covers multiple domains. A five-point index difference is not a five-percentage-point change in task acceptance. [Artificial Analysis model results](https://artificialanalysis.ai/providers/openai)
+
+| Effort | GPT-6 Astra index | GPT-6.2 Astra index | GPT-6 Astra USD/task | GPT-6.2 Astra USD/task |
+| --- | ---: | ---: | ---: | ---: |
+| medium | 52 | 57 | 2.73 | 1.62 |
+| high | 55 | 60 | 3.24 | 2.07 |
+| xhigh | 55 | 62 | 3.66 | 2.52 |
+
+**Coding in Codex.** In Artificial Analysis Coding Agent Index v2.1, GPT-6.2 Astra/xhigh matches the previous generation at max on the rounded composite. The terminal subscore improves and repository Q&A declines. In the same harness, GPT-6.1 Sol/max has the strongest repository Q&A row among the variants below. Its active runtime and API cost exceed GPT-6.2 Sol/xhigh. [Codex results by model and effort](https://artificialanalysis.ai/agents/coding-agents/comparisons/codex-vs-opencode)
+
+| Codex worker | Index | FrontierCode-AA 2.0 | Terminal-Bench 4.1 | SWE-Atlas-QnA-AA | API USD/task | Active min/task |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPT-6 Astra / max (comparison only) | 53 | 43 | 58 | 59 | 7.63 | 26.0 |
+| GPT-6.2 Astra / max (comparison only) | 53 | 42 | 64 | 55 | 5.12 | 25.1 |
+| GPT-6.2 Astra / medium | 49 | 40 | 54 | 54 | 1.20 | 11.6 |
+| GPT-6.2 Astra / high | 52 | 42 | 60 | 55 | 2.37 | 15.8 |
+| GPT-6.2 Astra / xhigh | 53 | 43 | 62 | 54 | 3.20 | 16.5 |
+| GPT-6.1 Terra / max | 49 | 41 | 51 | 54 | 1.53 | 28.1 |
+| GPT-6.1 Sol / max | 52 | 42 | 54 | 60 | 1.51 | 21.9 |
+| GPT-6.2 Sol / high | 47 | 38 | 54 | 51 | 0.76 | 10.6 |
+| GPT-6.2 Sol / xhigh | 50 | 40 | 58 | 51 | 0.90 | 12.6 |
+| GPT-6.2 Sol / max | 49 | 42 | 58 | 46 | 1.22 | 17.5 |
+
+The published Codex rows cover only max for the older Astra. An equal-effort comparison on this harness is available at max, where both score 53. Neither Astra model uses max as a worker in this policy. The composite changed between v1.5 and v2.1, so compare generations within the November table. Active runtime excludes setup and grading. USD/task estimates API usage and excludes parent review and repair. [Coding Agent Index metrics](https://artificialanalysis.ai/agents/coding-agents/codex)
+
+**Professional work and pricing.** OpenAI reports a 5.2-point gain on Agents’ Last Exam and a 6.2-percentage-point gain on GDPval v2 for GPT-6.2 Astra over GPT-6 Astra. These release results do not resolve the policy's individual effort choices. Standard short-context USD per million input / cached input / output tokens falls from 10 / 1 / 50 to 8 / 0.40 / 40. Both Sol generations are 2 / 0.10 / 10. [Launch evaluations](https://openai.com/index/introducing-gpt-6-2-astra-sol/) · [API rates](https://developers.openai.com/api/docs/pricing)
+
+For accounts on the published token-based Codex credit schedule, Standard-speed credits per million input / cached input / output tokens are 250 / 25 / 1,250 for GPT-6 Astra, 200 / 10 / 1,000 for GPT-6.2 Astra and 50 / 2.5 / 250 for GPT-6.2 Sol. Actual task usage depends on tokens, cache use, speed and plan. [Codex pricing](https://learn.chatgpt.com/docs/pricing)
+
+The policy replaces GPT-6 Astra as a worker, makes GPT-6.2 Sol the usual Sol choice, and retains GPT-6.1 Sol/max for repository questions where its subscore is relevant. Published task costs and scores support that choice. First-pass acceptance, elapsed time through review and actual charges for the user's workloads remain unknown.
+
 ## Terra evidence checked 2026-10-27
 
-The personal profile now includes `gpt-6.1-terra` at medium/high/xhigh/max, above Luna and below Sol in its explicit caller ceilings. This is a routing policy, not an official universal ranking. Existing benchmark tables below remain dated 2026-09-30; they have not been refreshed or relabeled as Terra results.
+In October the personal profile added `gpt-6.1-terra` at medium/high/xhigh/max, above Luna and below Sol in its explicit caller ceilings. This is a routing policy, not an official universal ranking. Existing benchmark tables below remain dated 2026-09-30; they have not been refreshed or relabeled as Terra results.
 
 | Source checked | Established fact | Routing use and limit |
 | --- | --- | --- |
@@ -17,7 +50,7 @@ No matched Codex-harness Terra/Luna/Sol comparison across reasoning efforts, loc
 
 ## Earlier evidence checked 2026-09-30
 
-On 2026-09-30 the [Codex personal profile](../profiles/codex-personal.toml) selected GPT-6.1 Sol; that is a historical statement, because the current profile also lists `gpt-6.1-terra` and sets `default_objective = "efficiency"`. Its exact identifier is `gpt-6.1-sol`; the [official model documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol), checked on that date, supported `medium`, `high`, `xhigh` and `max`. The current user policy permits Sol `high`, `xhigh` and `max`. Sol `medium` rows below remain dated evidence, not selectable routes. API configuration support does not verify availability in every Codex host or performance in the user's workflow.
+The September profile selected GPT-6.1 Sol. At the time it allowed high, xhigh and max. The rows below preserve their original efforts and model IDs. [GPT-6.1 Sol documentation](https://developers.openai.com/api/docs/models/gpt-6.1-sol)
 
 Performance tables below were last refreshed on **2026-09-30**. Sol means GPT-6.1 Sol; Luna and Astra mean GPT-6. Values retain the sources' displayed rounding. Retrieval date is not the evaluation date. Keep model-level, Codex-harness and vendor-run results separate. These public results do not measure the user's first-pass acceptance or billing. The profile's allowed pairs and caller ceilings remain authoritative.
 
@@ -56,7 +89,7 @@ Artificial Analysis Coding Agent Index v1.5 uses the Codex harness for these row
 
 Sources: [Codex results](https://artificialanalysis.ai/agents/coding-agents/comparisons/claude-code-vs-codex), [Coding Agent Index methodology](https://artificialanalysis.ai/methodology/coding-agents-benchmarking). Scores aggregate three attempts per task. Active time excludes startup and grading; API cost excludes parent review and subscription billing. The same Codex results source publishes an Astra row at max, outside the worker pool, so it cannot establish performance for the allowed Astra efforts (medium/high/xhigh). These are benchmark attempts, not API-call counts or measurements of an Ultra main agent routing workers.
 
-The effort order is not monotonic: medium has a higher index point estimate than high/max, while xhigh leads these Sol coding rows. Under the current user policy, compare high and xhigh for repository and terminal work; max is also eligible when a concrete reasoning need supports it, while medium remains a historical comparison point outside the pool. Restricting the pool does not establish that high outperforms medium, a universal winner, or a causal effect of effort. The Intelligence Index favors max on its broader mixture; it does not override the allowed pool or the more relevant coding breakdown.
+In this historical Codex comparison, medium scored above high and max on the rounded index, and xhigh led the GPT-6.1 Sol rows. Those measurements describe the v1.5 task mix.
 
 ## OpenAI launch evidence, separate setup
 
@@ -68,13 +101,6 @@ The [GPT-6.1 Sol release](https://openai.com/index/introducing-gpt-6-1-sol/) rep
 | AutomationBench 1.0.6 | At medium, GPT-6.1 Sol gains 4.8 percentage points over GPT-6 Sol. | This is not the AA AutomationBench-AA result. |
 | OSWorld 2.0, v2026.08.08 offline set | At max, GPT-6.1 Sol gains 7 percentage points over GPT-6 Sol and trails Astra/max by 2.1 points. | Partial reward, not all-or-nothing task pass rate; Astra/max is outside the worker pool. |
 | Terminal-Bench Science 0.1 | GPT-6.1 Sol/max more than doubles GPT-6 Sol/max's score; reported API cost is USD 5.47/task. | Separate scientific-workflow evaluation, not Terminal-Bench 4.0 or SciCode. The prose does not state Sol's absolute score. |
-
-## Routing implications, not measured local outcomes
-
-- **Repository semantics and tool loops:** compare Sol/high and xhigh within the current user policy, retaining max when a concrete task need or local evidence supports it. Use additional effort when its expected reasoning benefit justifies the cost. Higher effort alone is not evidence of better first-pass reliability; the medium results do not authorize that excluded route.
-- **Known implementation versus derivation:** the older Luna results concern supplied methods and checkable implementation; use the current Terra preference in [capability comparisons](codex-capabilities.md), without transferring those scores. For derivation, identify the missing invariant, proof, error bound or counterexample. SciCode's review status and aggregate scores cannot settle that choice; validate the argument as well as executable cases.
-- **Sol versus Astra:** compare allowed efforts on the required dimension. Astra/xhigh's model-level terminal and HLE point estimates exceed Sol/max, whereas Sol is substantially cheaper in that index. Factual-index differences are small, and the old blanket Astra advantage no longer follows. Neither family wins every subscore or workflow.
-- **Documents and latency:** Luna and Sol/medium share the rounded AA-LCR score, but GDP.pdf distinguishes broader document reasoning. Cheap tokens do not guarantee faster completion: the Codex active-time rows favor Sol/medium over Luna/max on this workload, without predicting every local task's latency. Sol/medium is outside the current pool, so that row is a dated comparison point, not a selectable route.
 
 ## Historical GPT-6 Sol baseline
 
