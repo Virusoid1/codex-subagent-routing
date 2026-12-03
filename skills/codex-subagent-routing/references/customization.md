@@ -32,24 +32,13 @@ This is a starting point, not a benchmark-backed recommendation. It does not alt
 
 ## 2. Edit the fields you need
 
-| Field | How to customize it |
-| --- | --- |
-| `id` | Give the policy a recognizable identifier; record a content hash when evaluating revisions |
-| `host` | Match the actual host: `codex` or `claude-code` |
-| `default_objective` | Choose `quality`, `balanced` or `efficiency` |
-| `models[].id` | List exact worker model IDs supported by your host |
-| `models[].efforts` | Restrict each worker to the efforts you want and the host supports |
-| `callers[].id` | List exact immediate-caller IDs, which need not be available as workers |
-| `callers[].workers` | List which worker IDs each caller may assign |
-
-Keep `schema_version = 1`. A model listed in `models` is not automatically available to every caller. An unknown caller cannot dispatch under this policy. Every worker reference must have a matching model entry; arrays must be nonempty and contain no duplicates. See the [complete field contract](profiles.md#configure-another-model-pool).
-
+Follow the [field contract and validation rules](profiles.md#configure-another-model-pool). Set `id`, `host` and `default_objective`; list exact worker IDs and supported efforts in `[[models]]`, then define each immediate caller's explicit `workers` allowlist in `[[callers]]`. A caller need not be a worker.
 Common edits:
 
 - **Change the default:** set `default_objective = "quality"`. It changes selection priorities, not the worker pool, and does not force the highest-tier model.
 - **Remove a worker model:** remove its `[[models]]` block and its references from every `workers` list. Keep a caller-only entry if that model may still assign work; the example does this for Terra and Astra.
 - **Restrict efforts:** narrow a model's `efforts` list, then verify that the remaining values are supported by the live host. Do not infer support from a label or another provider's model.
-- **Change who may assign whom:** edit the caller allowlists explicitly. A broader future policy needs the user's authorization and must still respect governing constraints; switching profiles cannot bypass a ceiling already applying to an assignment.
+- **Change who may assign whom:** edit the caller allowlists explicitly. A policy change must be authorized and respect governing constraints; switching profiles cannot bypass a ceiling already applying to an assignment.
 
 For Claude Code, use verified provider model IDs and supported efforts; changing `host` alone does not convert the Codex example. Do not infer Haiku/Sonnet/Opus mappings from Luna/Sol/Astra. Credentials, provider URLs, budgets and concurrency controls are not fields in this policy schema.
 

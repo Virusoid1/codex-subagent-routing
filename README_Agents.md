@@ -46,7 +46,7 @@ Source documentation: [Codex skills](https://learn.chatgpt.com/docs/build-skills
 
 ### Select the routing profile
 
-Use an explicit profile selected for the current task first, then an applicable project selection. The bundled `profiles/codex-personal.toml` is the Codex default only when neither selects a policy. Higher-level governing restrictions and immediate-parent ceilings still apply; resolve conflicting selections at the same scope before dispatch. Claude Code has host guidance, but requires an explicitly configured provider model pool; other agent hosts receive methodology only until host-specific contracts and adapters exist. Do not infer cross-provider model tiers from aliases or modify a profile to make a route appear valid. If a selected profile is invalid or host support cannot be confirmed, report it and do not fall back or dispatch.
+The bundled `profiles/codex-personal.toml` is the Codex default. Claude Code requires an explicitly configured provider model pool. Follow the [profile contract](skills/codex-subagent-routing/references/profiles.md) for selection and validation, and the [host contract](skills/codex-subagent-routing/references/host-contracts.md) for effective settings. If a compliant route cannot be verified, report it and keep work with the caller.
 
 ### Check host compatibility
 
@@ -67,7 +67,11 @@ Stop before writing when the source revision is not trusted, source changes are 
 
 ## Install
 
+Use four steps: (1) confirm host, scope, destination and mode; (2) preview; (3) apply the matching fingerprint when the request authorizes that destination and mode; (4) inspect the receipt and failure marker. Existing destinations require the separate [upgrade procedure](#upgrade-an-existing-copy).
+
 Run the installer from the trusted repository root with Python 3.10 or later. It reads `scripts/install-manifest.json` as an explicit file allowlist; do not substitute a recursive folder copy.
+
+Use a trusted source and destination, including their parent directories, and prevent other processes or users from changing those paths throughout preview and apply. Path checks detect existing symlinks and reparse points but are not atomic with file operations: concurrent replacement can redirect a write and may escape detection. The fingerprint and receipt do not protect against such concurrent filesystem changes.
 
 The `--destination` value is the complete target folder ending in `codex-subagent-routing`. The target's parent directory must exist, and the destination must be outside the source checkout. `--mode` accepts `minimal` or `full`; minimal is the default. Omitting `--apply` previews the resolved source and destination, mode, exact file list and a plan SHA-256 fingerprint without writing or creating directories. The fingerprint binds the source, destination, mode, manifest and selected file hashes. `--apply` requires the exact fingerprint from that preview via `--expect-plan`; if any plan input changes, rerun the preview and use its new fingerprint.
 

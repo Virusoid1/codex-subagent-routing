@@ -2,7 +2,7 @@
 
 Use this optional, agent-guided workflow only when the user requests configuration help. It is not an installer prompt, a dispatcher or a background optimizer. Full installation supplies the guide and templates but does not run this workflow. Minimal installations can still use existing policies and native roles.
 
-The result is a reviewed proposal and, when requested, **inactive drafts outside the installed skill and all host discovery directories**. Never enable a policy or register a role as a side effect. Never overwrite existing configuration, even when the user asks to revise it: prepare a new candidate and show the differences.
+The result is a reviewed proposal and, when requested, **inactive drafts outside the installed skill and all host discovery directories**. Activate a policy or register a role only when the user has authorized that operation. Never overwrite existing configuration, even when the user asks to revise it: prepare a new candidate and show the differences.
 
 ## 1. Establish what the user wants
 
@@ -36,7 +36,7 @@ Use the [Codex role template](../assets/agents/codex/routing-contract-worker.tom
 
 Show the proposed paths, policy values, role responsibilities and unresolved constraints. For an existing configuration, read it without changing it and show the meaningful candidate differences. Explain which defaults remain unchanged and that drafts are not active.
 
-Ask for a write decision unless the user's existing request already clearly authorizes generating those drafts. Declining or requesting discussion produces no files. A suggested destination such as `<project-root>/routing-drafts/<new-name>/` must be confirmed as outside that host's watched/discovery paths; do not assume a directory name makes it inert.
+Proceed when the existing request authorizes generating drafts; otherwise ask for a write decision. Declining or requesting discussion produces no files. A suggested destination such as `<project-root>/routing-drafts/<new-name>/` must be confirmed as outside that host's watched/discovery paths; do not assume a directory name makes it inert.
 
 ## 4. Write only new, inactive drafts
 
@@ -46,7 +46,7 @@ Do not write into `.codex/agents`, `.claude/agents`, skill discovery directories
 
 ## 5. Validate and report the drafts
 
-- Validate the TOML field contract, unique IDs, efforts and caller references; a caller need not itself be a worker model.
+- Apply the [profile validation rules](profiles.md#configure-another-model-pool).
 - Check native role syntax, required fields, name conflicts, accessible skill references and any model/effort pin conflicts.
 - Resolve policy paths consistently and distinguish static validity from live host support, loaded instructions and actual dispatch.
 - Report created paths and content hashes, meaningful differences and unresolved settings. State explicitly: **not activated**.
@@ -55,6 +55,6 @@ This workflow has no standalone configuration generator or policy validator. The
 
 ## Activation is a separate operation
 
-After reviewing the drafts, the user may separately request activation. Confirm the exact policy-selection rule and native role destinations; preserve existing files and stop on conflicts. A new policy reference may be supplied explicitly in a task, or added to an instruction file only when that edit is authorized. A preferences file is inert unless explicitly read or referenced as applicable guidance.
+Activation requires explicit user authorization, which may already be included in the request. Confirm the exact policy-selection rule and native role destinations; preserve existing files and stop on conflicts. A new policy reference may be supplied explicitly in a task, or added to an instruction file only when that edit is authorized. A preferences file is inert unless explicitly read or referenced as applicable guidance.
 
-Likewise, copying a role to a verified discovery directory requires a separate request and must not replace an existing role. Confirm host loading separately, without verification-only worker spawns. Unknown caller identity or unsupported effective model/effort still blocks delegation. File edits do not change running workers or authorize cancelling them.
+Likewise, copying a role to a verified discovery directory requires authorization and must not replace an existing role. Confirm host loading separately, without verification-only worker spawns. Unknown caller identity or unsupported effective model/effort still blocks delegation. File edits do not change running workers or authorize cancelling them.

@@ -2,16 +2,16 @@
 
 English | [Simplified Chinese](README.zh-CN.md)
 
-A skill that helps **Codex or Claude Code choose suitable subagents for each task**, instead of giving every worker the same model and reasoning effort.
+Lightweight guidance for choosing subagents in the native Codex or Claude Code workflow, with an optional read-only collector for recorded Codex usage.
 
-When your main coding agent delegates implementation, investigation or review, this skill guides which role, task skills, model and reasoning effort to use. The aim is to balance result quality, time and total completion cost, including retries and work the main agent has to redo.
+For users who want the host to manage workers while making explicit routing choices and inspecting recorded usage, the skill guides selection of role, task skills, model and reasoning effort. Its objective is to balance quality, time and total completion cost, including retries and parent rework.
 
 **Highlights**
 
 - **Task-specific choices:** `quality`, `balanced` and `efficiency` guide model/effort selection without changing the main agent, including Ultra.
 - **Lightweight by default:** a Markdown skill with no extra routing service; start minimal, add evaluation and setup resources with Full.
 - **Custom policies and roles:** manage model/effort limits and native role instructions separately, without automatic activation.
-- **Local evaluation:** inspect Codex usage offline; assess routing with acceptance, rework and total cost, not call-share targets.
+- **Read-only local evidence:** inspect Codex usage offline; assess outcomes separately using acceptance, rework and total cost.
 
 [Default routing](#default-routing) | [What is included](#what-is-included) | [Automatic routing](#automatic-routing-with-agentsmd) | [Quick start](#quick-start) | [Objectives](#choose-an-objective) | [Customize routing](#customize-routing) | [Documentation](#documentation)
 
@@ -35,7 +35,7 @@ See [objectives](#choose-an-objective) and [allowed model/effort pairs](#bundled
 | --- | --- |
 | **Routing skill** | Guides the main agent's choice of worker role, task skills, model and effort before delegation. |
 | **Routing policy** | Defines allowed worker models, efforts and immediate-parent limits. It is separate from native role files, which describe a worker's role and instructions. |
-| **Local evaluator** | The full install includes a standalone evaluator for Codex usage metadata; it does not read Claude Code logs. |
+| **Usage collector** | The full install includes a read-only collector for Codex usage metadata; it does not evaluate outcomes or read Claude Code logs. |
 
 This is a Markdown-based skill, **not a model proxy or an agent runtime**. Codex or Claude Code still launches and manages workers. The skill does not change your main model, grant permissions, or guarantee lower costs; actual quality and savings need task-level evidence.
 
@@ -90,12 +90,9 @@ Ask for missing host/model pool, default objective, task preferences, role inten
 Preview first; write only after I ask, and do not activate the draft.
 ```
 
-The installer previews by default without writing files or creating directories. Its destination parent must already exist, and the target must be outside the source checkout. Review the resolved destination, file list and plan fingerprint. Apply must include that preview's fingerprint; if any plan input changes, preview again. Apply only when the user's request already authorizes that exact destination and mode; otherwise ask before applying. It writes only to a destination that does not already exist. The [agent guide](README_Agents.md) documents host paths, exact commands and verification.
+The installer previews without writing. Review the destination, mode, files and fingerprint, then apply with that fingerprint when your request authorizes that exact destination and mode. It creates only an absent destination. See the [agent guide](README_Agents.md) for commands, receipts and upgrades. Installation does not activate roles or policies, change instructions or permissions, or prove runtime loading. Confirm host support before routing.
 
-> [!IMPORTANT]
-> Installation does not change global settings, edit agent instructions, activate roles, or select a custom policy. Before routing, confirm the selected profile's model and effort pairs are available in your host.
-
-GPT-6.1 Terra requires **Codex CLI 0.159.0 or later**, according to the [official model documentation](https://learn.chatgpt.com/docs/models) checked on 2026-10-27. This model requirement is not a full compatibility guarantee; see the [documented minimum and observed host coverage](README_Agents.md#check-host-compatibility).
+GPT-6.1 Terra requires Codex CLI **0.159.0 or later**, according to the [official model documentation](https://learn.chatgpt.com/docs/models) checked on 2026-10-27; this does not guarantee full compatibility. See [host coverage](README_Agents.md#check-host-compatibility).
 
 ### 2. Invoke the skill when needed
 
@@ -127,13 +124,9 @@ An objective applies only to that invocation; it does not change permissions, ac
 
 ## Customize routing
 
-For a Codex project-specific model pool or caller limits, Full mode includes `profiles/codex-custom.example.toml` as an inert example and a [customization guide](skills/codex-subagent-routing/references/customization.md). Minimal mode includes neither, but existing user policies still work through the core [profile contract](skills/codex-subagent-routing/references/profiles.md). To author a new policy with the example and guide, use a full package or the trusted source checkout. Copy the example to the target project's `routing-policy.toml`, then edit documented fields. Neither installation mode creates or selects a project policy automatically. Keep the user-owned copy outside the installed skill and select it explicitly in a skill invocation or a short line in the project's existing `AGENTS.md` routing rule. The skill does not discover a policy by filename. Keep task-specific preferences in ordinary project instructions; do not add undocumented TOML fields.
+A routing policy defines allowed model/effort pairs and caller ceilings; native role files define responsibilities and instructions. Neither is activated by installation. Full mode includes examples and a [customization guide](skills/codex-subagent-routing/references/customization.md); the [profile contract](skills/codex-subagent-routing/references/profiles.md) defines selection and validation. Keep user-owned policies outside the installed skill and select them explicitly. An invalid selection is reported, not silently replaced.
 
-The example keeps its worker pool at Luna/max and Sol/high or xhigh. Terra is a caller only and may assign Luna; the example does not inherit the personal profile's Terra worker allowance.
-
-Native role files are separate from routing policies: a policy sets model/effort limits and caller ceilings, while a role describes a worker's responsibility and instructions. Full mode adds role templates and a [configuration guide](skills/codex-subagent-routing/references/configuration-guide.md); Minimal users can still create or customize user-owned native roles outside the skill. Templates are not registered or activated by installation. Verified compliant inherited or role-pinned settings need no redundant overrides; the host contract and caller ceilings still apply.
-
-An explicit task policy takes precedence over a project selection. The bundled Codex default applies only when neither selects a policy; governing restrictions and caller limits still apply. An explicit objective changes only the selected policy's default objective for that invocation, not its model pool or constraints. If a selected policy is invalid, report it rather than silently falling back. See the [customization guide](skills/codex-subagent-routing/references/customization.md) for field validation and path resolution.
+Claude Code requires an explicit provider model pool. Do not infer provider mappings from aliases. See the [configuration guide](skills/codex-subagent-routing/references/configuration-guide.md) for inactive policy or role drafts.
 
 ## Bundled model policy
 
@@ -155,7 +148,7 @@ No worker uses `ultra`. The policy does not change the main agent's model or eff
 
 ## Evaluate routing
 
-The optional [local evaluator](eval/README.md) reads Codex usage metadata and produces summaries and offline charts. The full install places its standalone files under `scripts/evaluation/`; it needs Python 3.10+, makes no network or model calls, and does not read Claude Code logs.
+The optional [local collector](eval/README.md) reads Codex usage metadata and produces summaries and offline charts; it does not assess task outcomes. The full install places its standalone files under `scripts/evaluation/`; it needs Python 3.10+, makes no network or model calls, and does not read Claude Code logs.
 
 Usage is only part of the evidence. Compare similar tasks using acceptance results, failed attempts, parent rework, latency and full completion cost. **Model-call shares are observations, not optimization targets.** No paid model trials or measured local savings are claimed here.
 

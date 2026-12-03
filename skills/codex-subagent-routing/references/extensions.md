@@ -15,4 +15,4 @@ Paths are relative to the installed skill directory. Check that the requested re
 | Collect local Codex usage | `scripts/evaluation/subagent_usage.py` (Python 3.10+); see evaluation guidance first |
 | Assess another coding-agent host | `references/host-support.md` |
 
-Installing resources does not run scripts, select a custom policy, register roles, edit host settings or authorize dispatch. Configuration guidance produces inactive drafts only; activation requires a separate explicit request. The source checkout keeps the collector in `eval/`; installation copies its allowlisted runtime files without reports, tests or private data.
+Installing resources does not run scripts, select a custom policy, register roles, edit host settings or authorize dispatch. Configuration guidance produces inactive drafts only; activation requires explicit authorization, which may already be included in the request. The source checkout keeps the collector in `eval/`; installation copies its allowlisted runtime files without reports, tests or private data.

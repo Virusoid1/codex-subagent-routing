@@ -586,12 +586,36 @@ def test_skill_routes_stay_inside_the_bundled_policy() -> None:
         assert effort in models[model_id], f"{family}/{effort} is outside the policy"
 
 
+def assert_standalone_objectives(text: str) -> None:
+    clause = re.search(r"\bstandalone\b([^.;\n]+)", text)
+    assert clause, "missing standalone objective invocation"
+    # Stop at the next invocation syntax, while allowing commas between values.
+    values = re.findall(r"`([^`]+)`", clause.group(1).split("`objective=", 1)[0])
+    assert len(values) == len(OBJECTIVES)
+    assert set(values) == set(OBJECTIVES)
+
+
+@pytest.mark.parametrize(
+    "clause",
+    [
+        "standalone `quality` or `balanced` after the skill name, `objective=<name>`.",
+        "standalone `quality`, `balanced` or `efficent` after the skill name.",
+    ],
+)
+def test_standalone_objectives_reject_missing_or_mistyped_values(clause: str) -> None:
+    with pytest.raises(AssertionError):
+        assert_standalone_objectives(clause)
+
+
 def test_objective_vocabulary_is_consistent() -> None:
-    skill_match = re.search(
-        r"standalone `([a-z]+)`, `([a-z]+)` or `([a-z]+)`", skill_text()
+    objective_rows = re.findall(
+        r"^\|\s*`(quality|balanced|efficiency)`\s*\|", skill_text(), re.MULTILINE
     )
-    assert skill_match
-    assert set(skill_match.groups()) == set(OBJECTIVES)
+    assert len(objective_rows) == len(OBJECTIVES)
+    assert set(objective_rows) == set(OBJECTIVES)
+
+    assert "`objective=<name>`" in skill_text()
+    assert_standalone_objectives(skill_text())
 
     rows = [
         line

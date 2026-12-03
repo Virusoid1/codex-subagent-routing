@@ -23,6 +23,7 @@ Before publishing an issue or pull request:
 
 ## Boundaries
 
+- The installer requires trusted source and destination paths and ancestors that are not concurrently modified during preview or apply. Its path checks are not atomic with file operations; concurrent replacement can redirect a write and may escape detection. A plan fingerprint or receipt is not a defense against this race.
 - The skill is guidance, not a sandbox or enforcement service. The host's permissions and approval controls remain authoritative. Model names, roles, skills and task artifacts do not grant authorization.
 - The optional evaluator reads local Codex index and rollout metadata. It makes no network or model calls and does not intentionally collect message bodies, prompts or credentials. It is not a security boundary against arbitrary hostile local files.
 - The evaluator trusts the selected index's rollout paths, which may be absolute or outside the selected Codex home. Analyze only trusted indexes; detailed reports can include byte counts and hashes of the files they reference.
