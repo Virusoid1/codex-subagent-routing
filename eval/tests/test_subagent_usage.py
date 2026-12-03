@@ -249,6 +249,58 @@ def test_child_context_needs_a_creation_boundary(home, has_metadata):
     )
 
 
+@pytest.mark.parametrize("missing", [None, 0])
+def test_matching_metadata_recovers_creation_for_births(home, missing):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=?,created_at_ms=? WHERE id='child'",
+            (missing, missing),
+        )
+    write(
+        home,
+        "child",
+        [
+            event("session_meta", {"id": "child", "timestamp": "2026-09-29T01:00:00Z"}),
+            context(),
+            response(),
+        ],
+    )
+    report = make_report(run(home), details=True)
+    assert report["totals"]["new_threads"] == 2
+    assert (
+        next(row for row in report["by_thread"] if row["thread_id"] == "child")[
+            "new_threads"
+        ]
+        == 1
+    )
+    assert report["coverage"]["status"] == "complete_for_indexed_candidates"
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        None,
+        {"id": "other", "timestamp": "2026-09-29T01:00:00Z"},
+        {"id": "child", "timestamp": "2026-09-30T01:00:00Z"},
+    ],
+)
+def test_unknown_creation_never_claims_complete_births(home, metadata):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=NULL,created_at_ms=NULL WHERE id='child'"
+        )
+    owned = context()
+    owned["payload"]["thread_id"] = "child"
+    events = [owned, response()]
+    if metadata is not None:
+        events.insert(0, event("session_meta", metadata))
+    write(home, "child", events)
+    report = make_report(run(home))
+    assert report["totals"]["new_threads"] == 1
+    assert report["coverage"]["status"] == "partial"
+    assert "unknown_creation_time" in report["coverage"]["gaps"]
+
+
 def test_subtree_preserves_global_attribution_diagnostics(home):
     write(home, "root", [response(thread="root", rid="root")])
     full = make_report(run(home), scope="all")
@@ -1075,6 +1127,42 @@ def test_no_candidates_in_window_is_a_coverage_gap(home, capsys):
     assert report["coverage"]["logs_read"] == 0
     assert report["diagnostics"]["no_candidates_in_window"] == 1
     assert "no_candidates_in_window" in report["coverage"]["gaps"]
+
+
+def test_cutoff_before_window_is_gap_with_scan_all(home, capsys):
+    assert (
+        main(
+            cli_args(
+                home,
+                "--as-of",
+                "2026-09-28T00:00:00Z",
+                "--scan-all",
+                "--strict",
+                "--format",
+                "json",
+            )
+        )
+        == 3
+    )
+    report = json.loads(capsys.readouterr().out)
+    assert report["coverage"]["logs_read"] == 3
+    assert report["coverage"]["status"] == "partial"
+    assert "no_candidates_in_window" in report["coverage"]["gaps"]
+
+
+def test_cutoff_at_window_start_allows_complete_zero_usage(home):
+    report = make_report(collect(home, START, END, as_of=START, scan_all=True))
+    assert report["totals"]["responses"] == 0
+    assert report["coverage"]["status"] == "complete_for_indexed_candidates"
+
+
+def test_unknown_creation_gap_is_global_before_subtree_filter(home):
+    with closing(sqlite3.connect(home / "state_5.sqlite")) as db, db:
+        db.execute(
+            "UPDATE threads SET created_at=NULL,created_at_ms=NULL WHERE id='root'"
+        )
+    report = make_report(run(home, root_thread="child"))
+    assert "unknown_creation_time" in report["coverage"]["gaps"]
 
 
 def test_unreadable_log_is_reported_as_a_gap(home):

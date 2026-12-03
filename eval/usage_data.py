@@ -264,14 +264,12 @@ def collect(
         )
     ]
     diagnostics: Counter[str] = Counter()
-    if not candidates:
-        # Nothing was selected for a non-empty window: the report would claim
-        # complete coverage over data it never looked at.
+    if not candidates or as_of < start:
+        # No candidate or no eligible event time can cover the requested window.
         diagnostics["no_candidates_in_window"] += 1
     raw: dict[str, dict[str, Any]] = {}
     conflicts: set[str] = set()
     raw_contexts: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    context_starts = {t.id: t.created for t in candidates}
     contexts: dict[str, list[dict[str, Any]]] = defaultdict(list)
     context_pairs: dict[tuple[str, str], set[tuple[str, str]]] = defaultdict(set)
     compactions: set[str] = set()
@@ -340,9 +338,14 @@ def collect(
                     if isinstance(parent, str) and parent:
                         thread.parents.add(parent)
                         thread.child_evidence = True
-                    if context_starts[thread.id] is None and payload.get("timestamp"):
+                    if thread.created is None and payload.get("timestamp"):
                         try:
-                            context_starts[thread.id] = parse_time(payload["timestamp"])
+                            created = parse_time(payload["timestamp"])
+                            if created > at:
+                                raise ValueError(
+                                    "Creation time follows session metadata"
+                                )
+                            thread.created = created
                         except (TypeError, ValueError, AttributeError):
                             diagnostics["invalid_timestamps"] += 1
                 elif kind == "turn_context":
@@ -422,11 +425,17 @@ def collect(
                 "sha256": digest.hexdigest(),
             }
         )
+    # Unknown creation times make birth counts incomplete even if a context
+    # explicitly identifies its owner. Keep diagnostics global to candidates.
+    if as_of >= start:
+        diagnostics["unknown_creation_time"] = sum(
+            thread.created is None for thread in candidates
+        )
     # Resolve ownership after session metadata, including metadata arriving late.
     # Parent context records can share turn IDs with a fork's own records.
     for thread_id, observed in raw_contexts.items():
         thread = threads[thread_id]
-        boundary = context_starts[thread_id]
+        boundary = thread.created
         for context in observed:
             explicit = context.pop("explicit_owner")
             if boundary is not None and context["timestamp"] < boundary:

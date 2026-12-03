@@ -67,6 +67,47 @@ Use minimal metadata and local references rather than copying prompts, private m
 
 Record optional improvements separately from repairs of required-check failures. A delivery that already met the required contract remains accepted, including first-pass acceptance, even if later wording or presentation suggestions are offered. Required rework must not be relabeled as optional. Include any optional work actually performed in attributed total usage while identifying it separately; do not hide its cost or request it merely to fill an evidence record.
 
+### Synthetic worked example
+
+Every value, ID, route, price, verdict and evidence reference in this walkthrough is hypothetical. It illustrates manual evaluation, not collector output or an observed metric. Both records retain `record_kind: "synthetic-template"` and are excluded from observed metric denominators. The blank [template](../assets/task-outcome.example.json) remains unchanged.
+
+**Contract and route.** Task A requires checks R1 and R2; wording improvement O1 is optional. Stop when both required checks pass. A hypothetical request specifies `example-intended` / `high`; the recorded context says `example-recorded` / `high`. The policy loaded at assignment and served backend are unavailable. A later independent deliverable B has its own fixed required check R3 and the same stop rule, and reuses A's worker. B is a `new-work-package` related to A. A repair under A's unchanged contract remains in A; a changed contract would instead start another related task and preserve the old verdict.
+
+**Evidence and attribution.** The first two columns below represent hypothetical collector details; the third is a hypothetical manual link based on assignment and review evidence, not a collector inference. Each listed response and turn is distinct. Tokens are hypothetical total tokens, not billed amounts.
+
+| Hypothetical collector detail | Tokens | Hypothetical manual evidence and interpretation |
+| --- | ---: | --- |
+| Worker W, turn A1, response RA1 | 1,000 | A first delivery: review ref `review-A1` rejects R2; R1 passes. |
+| Worker W, turn A2, response RA2 | 500 | A repair: `review-A2` accepts R1 and R2. Retain the A1 failure and verdict. |
+| Parent P, turn PA, response RPA | 200 | `review-A1` links this correction to A's R2 failure; count it toward A's rework. |
+| Worker W, turn B1, response RB1 | 800 | New assignment `assign-B` and `review-B1` link this non-overlapping work to B; R3 passes on first delivery. |
+| Parent P, turn PX, response RPX | 400 | No task link; leave unclassified rather than charging it to A or B. |
+
+A partial record excerpt follows. It is **not a valid complete outcome record**; omitted fields must be filled from evidence or left unknown in a copy of the full template. References are hypothetical local evidence labels, not files supplied with this package.
+
+```json
+{
+  "record_kind": "synthetic-template",
+  "task_id": "hypothetical-A",
+  "assignment": {"kind": "initial", "related_task_id": null, "evidence_ref": "assign-A"},
+  "attempts": [
+    {"attempt_id": "A1", "thread_id": "W", "turn_ids": ["A1"], "evidence_refs": ["RA1", "review-A1"], "failed_checks": ["R2"], "status": "rejected"},
+    {"attempt_id": "A2", "thread_id": "W", "turn_ids": ["A2"], "evidence_refs": ["RA2", "review-A2"], "failed_checks": [], "status": "accepted"}
+  ],
+  "parent_correction_and_review_refs": ["RPA", "review-A1"],
+  "outcome": {"first_delivery_accepted": false, "first_delivery_evidence_refs": ["review-A1"], "final_status": "accepted", "acceptance_evidence_refs": ["review-A2"], "judge": "hypothetical parent"},
+  "completion_usage": {"attribution": "partial", "cost": null, "evidence_refs": ["RA1", "RA2", "RPA"]}
+}
+```
+
+A separate hypothetical B record uses `assignment.kind: "new-work-package"`, `related_task_id: "hypothetical-A"`, attempt evidence `B1` / `RB1`, `first_delivery_accepted: true`, `first_delivery_evidence_refs: ["review-B1"]`, and `final_status: "accepted"`. Its evidence does not reuse A's turns or responses. Record the judge, checks, route and remaining fields in the full template; an empty failed-check list alone is not acceptance evidence.
+
+**Deductions.** From the hypothetical reviews, A is finally accepted but fails first pass; B is accepted on first pass. If these were the only eligible observed tasks with complete verdicts, the calculation would be 2/2 final and 1/2 first-pass acceptance. Here those are illustrative arithmetic only: neither record enters any observed denominator. O1 was not required; had it been performed after acceptance, its linked usage would still be included and identified separately.
+
+For a hypothetical pricing exercise, assume a fictional price of $1 per million tokens for every token category in the four linked responses. Their known priced subtotal is $0.0025: A's 1,700 tokens yield $0.0017 and B's 800 yield $0.0008. The 400 unlinked parent tokens are not charged to either task. If their task ownership cannot be resolved, or another relevant span overlaps a listed span, attribution is incomplete: do not add overlapping aggregates or assume the unlinked span is zero. If any relevant response lacks a price, pricing is incomplete too. In either case **full monetary completion cost and cost per accepted task are unknown**; present the $0.0025 only as the known priced, non-overlapping subtotal with its scope and pricing assumptions, not as billed cost or savings.
+
+The mismatch between requested and recorded contexts warrants checking dispatch and host resolution; it does not establish the intended model's capability or served backend identity. With the historical policy unavailable, conformance is unknown; a difference from today's profile is not a historical violation. No comparison of model quality or policy improvement follows from this synthetic example.
+
 ## 3. Compare like tasks and disclose missing evidence
 
 Group by host/provider, capability, acceptance contract, objective, initial routing policy, role/skill version and comparable context. Model comparisons also require model/effort identity evidence. Do not pool task mixes, alias mappings, harnesses or pricing regimes as if they were one experiment. Assignment to harder tasks can explain a model's higher cost or failure rate; observational data alone do not prove the counterfactual route would do better.
