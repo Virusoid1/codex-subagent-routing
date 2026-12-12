@@ -17,17 +17,17 @@ For users who want the host to manage workers while making explicit routing choi
 
 ## Default routing
 
-For Codex, when no custom policy is selected:
+The bundled Codex policy defaults to `efficiency`. All three objectives share the same pool, permissions and required checks.
 
-- **The default objective is `efficiency`.** Under `balanced` and `efficiency`, start with Terra `high` for bounded coding or investigation against a known or readily verifiable contract. Luna `max` suits exact, easily checked edits when the host supports it. Terra `medium` suits interpretation of supplied material, `xhigh` addresses interacting constraints, and `max` is for a sustained, checkable argument.
-- **Sol 6.2.** Choose `high` when a targeted check can distinguish competing explanations across components. Prefer `xhigh` for cost-sensitive, high-intensity work such as a diagnosis requiring several dependent probes. Reserve `max` for budget-sensitive work judged primarily on patch quality. For questions about implicit repository behavior, also consider Sol 6.1 `max`.
-- **Astra 6.2.** Consider `medium` for a time-limited, bounded decision when the task gives a specific reason to use Astra. Choose `high` directly when rework would be costly and the budget permits. Use `xhigh`, the ceiling, when several such decisions must be reasoned through together before they can be validated. [All model and effort choices](skills/codex-subagent-routing/references/profiles.md#personal-effort-choices)
+- **Known work.** Use Luna `max` for exact mappings with exhaustive comparison. Prefer Terra `high` for known behavior with a decisive test, `xhigh` for interacting cases and `max` for sustained proofs of fixed invariants.
+- **Judgment.** For a local diagnosis with one cheap decisive check, efficiency favors Terra `high`, balanced favors Astra 6.3 `medium` and quality favors Astra 6.3 `high`. If mistakes would spread before validation, all three favor Astra `high`. Reserve `xhigh` for costly decisions requiring joint validation.
+- **Exceptions.** Consider Sol 6.1 `max` for implicit repository behavior. Compare Sol 6.2 when Astra is excluded or task or cost evidence favors Sol. [Selection by task and objective](skills/codex-subagent-routing/references/profiles.md#personal-effort-choices)
 - **The main agent stays unchanged, including Ultra.** Workers respect the immediate parent's model limits and do not use Ultra.
 - **Minimal and Full use the same routing policy.** Full adds evaluation and customization resources, not different defaults.
 
 See [objectives](#choose-an-objective) and [allowed model/effort pairs](#bundled-model-policy) for details. A selected custom policy replaces these defaults; Claude Code requires an explicitly configured model pool.
 
-[Sol and Astra evidence checked 2026-11-19](skills/codex-subagent-routing/references/benchmark-evidence.md#astra-and-sol-evidence-checked-2026-11-19) informs these preferences; local outcomes remain unvalidated. Terra is the profile's higher-capability alternative to Luna. The `high` coding default is a user-selected preference; official guidance starts at `medium`. [Evidence checked 2026-10-27](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) does not establish measured local quality, latency or savings.
+[Codex results and plan terms checked 2026-12-12](skills/codex-subagent-routing/references/benchmark-evidence.md#astra-and-sol-evidence-checked-2026-12-12) and [Terra evidence](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) inform these preferences. Standard-speed included usage cannot predict purchased credits or API spending. Local acceptance, latency and savings remain unverified.
 
 ## What is included
 
@@ -92,7 +92,7 @@ Preview first; write only after I ask, and do not activate the draft.
 
 The installer previews without writing. Review the destination, mode, files and fingerprint, then apply with that fingerprint when your request authorizes that exact destination and mode. It creates only an absent destination. See the [agent guide](README_Agents.md) for commands, receipts and upgrades. Installation does not activate roles or policies, change instructions or permissions, or prove runtime loading. Confirm host support before routing.
 
-GPT-6.1 Terra requires Codex CLI **0.159.0 or later**, according to the [official model documentation](https://learn.chatgpt.com/docs/models) checked on 2026-10-27; this does not guarantee full compatibility. See [host coverage](README_Agents.md#check-host-compatibility).
+GPT-6.3 Astra requires Codex CLI **0.177.1 or later** with ChatGPT sign-in. See [host compatibility and sources](README_Agents.md#check-host-compatibility).
 
 ### 2. Invoke the skill when needed
 
@@ -114,11 +114,13 @@ The routing skill itself needs no API key, Python, Node.js or background service
 
 ## Choose an objective
 
-| Objective | Prioritizes |
-| --- | --- |
-| `quality` | First-pass reliability and relevant quality, within budget and latency limits. |
-| `balanced` | Quality, latency and total completion cost together. |
-| `efficiency` **(default)** | Lower total completion cost at the same required acceptance level. |
+| Objective | Priority | Dependent probes with cheap local checks |
+| --- | --- | --- |
+| `quality` | Prefer first-pass reliability. Use `high` earlier for uncertain judgments. | Astra `high` |
+| `balanced` | Weigh reliability, time through acceptance and cost. Use `medium` for a focused judgment. | Astra `high` |
+| `efficiency` (bundled default) | Minimize total cost including checks and rework. | Astra `medium` |
+
+Under `efficiency`, prefer a lower-cost route and a cheap check when the author can catch and fix the likely mistake before handoff. Spend more within budget when avoiding downstream rework or releasing a blocked task sooner justifies the extra cost at the same acceptance level. [When a more expensive route is worthwhile](skills/codex-subagent-routing/references/profiles.md#when-efficiency-justifies-a-more-expensive-route)
 
 An objective applies only to that invocation; it does not change permissions, acceptance criteria, the selected pool or the immediate parent's ceiling. See [default routing](#default-routing) for the personal profile's preferences.
 
@@ -136,13 +138,17 @@ The [Codex personal profile](skills/codex-subagent-routing/profiles/codex-person
 | --- | --- |
 | Luna (`gpt-6-luna`) | `max` |
 | Terra (`gpt-6.1-terra`) | `medium`, `high`, `xhigh`, `max` |
-| Sol (`gpt-6.2-sol`) | `high`, `xhigh`, `max` |
-| Astra (`gpt-6.2-astra`) | `medium`, `high`, `xhigh` |
+| Sol (`gpt-6.2-sol`) | `high`, `xhigh` |
+| Astra (`gpt-6.3-astra`) | `medium`, `high`, `xhigh` |
 | Legacy Sol (`gpt-6.1-sol`), retained for repository Q&A | `max` |
+| MiniMax M4 (`ccs-minimax/MiniMax-M4`), optional | `max` |
+| GLM 5.4 (`ccs-zhipu/glm-5.4`), optional | `max` |
 
-**Parent ceiling:** Luna can assign Luna; Terra can assign Luna or Terra; Sol 6.2 can assign Luna, Terra, legacy Sol or Sol 6.2; Astra 6.2 can assign any worker in the pool. Legacy Sol 6.1 and Astra 6 callers can assign only Luna, Terra or legacy Sol. Each nested assignment uses its immediate parent's limit. This ceiling is a policy choice, not a universal performance ranking.
+**Each assignment uses the immediate parent.** Luna can assign Luna. Terra adds Terra. Legacy Sol 6.1 and Astra 6 callers can assign Luna, Terra and legacy Sol. Sol 6.2 and Astra 6.2 can assign those three plus Sol 6.2. Only Astra 6.3 can assign all five GPT workers and the two optional external workers. Neither external worker can delegate.
 
-No worker uses `ultra`. The policy does not change the main agent's model or effort. The bundled callers are `gpt-6-luna`, `gpt-6.1-terra`, `gpt-6.1-sol`, `gpt-6.2-sol`, `gpt-6.2-astra` and `gpt-6-astra`; a main agent on another model needs a custom policy or keeps work with the caller.
+[CC Switch aggregation](skills/codex-subagent-routing/references/profiles.md#optional-cc-switch-workers) requires explicit provider opt-in and permission for the task data. Compare M4 for bounded patches and terminal diagnosis, GLM for constraint checks and counterexamples. If an external route fails, [reselect a permitted GPT route](skills/codex-subagent-routing/references/profiles.md#external-model-fallback) with the same objective and checks after reconciling pending work. No automatic switch between external providers.
+
+`gpt-6-astra` and `gpt-6.2-astra` are caller-only. Workers exclude `ultra` and `persistent`. The main model and effort stay unchanged. Unverified callers or callers absent from the selected policy keep the work.
 
 **Claude Code:** host guidance and a role template are included, but no ready-to-dispatch provider model pool. [Configure a matching profile](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool); do not infer provider mappings from aliases.
 

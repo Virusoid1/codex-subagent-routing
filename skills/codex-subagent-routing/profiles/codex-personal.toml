@@ -17,16 +17,25 @@ efforts = ["medium", "high", "xhigh", "max"]
 id = "gpt-6.1-sol"
 efforts = ["max"]
 
-# Prefer xhigh for cost-sensitive, high-intensity work.
-# Reserve max for budget-sensitive tasks whose primary acceptance criterion is patch quality.
+# Alternative for constrained callers or a demonstrated completion-cost advantage.
 [[models]]
 id = "gpt-6.2-sol"
-efforts = ["high", "xhigh", "max"]
+efforts = ["high", "xhigh"]
 
-# Choose high directly when rework would be costly and the budget allows. The worker ceiling is xhigh.
+# Select by objective and validation risk. The worker ceiling remains xhigh.
 [[models]]
-id = "gpt-6.2-astra"
+id = "gpt-6.3-astra"
 efforts = ["medium", "high", "xhigh"]
+
+# Optional CC Switch workers. Require explicit provider and data permission.
+# Exact catalog IDs only. Neither worker can delegate under this policy.
+[[models]]
+id = "ccs-minimax/MiniMax-M4"
+efforts = ["max"]
+
+[[models]]
+id = "ccs-zhipu/glm-5.4"
+efforts = ["max"]
 
 # The immediate caller's effort does not expand this worker pool.
 [[callers]]
@@ -42,8 +51,13 @@ id = "gpt-6.2-sol"
 workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol"]
 
 [[callers]]
+id = "gpt-6.3-astra"
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.3-astra", "ccs-minimax/MiniMax-M4", "ccs-zhipu/glm-5.4"]
+
+# GPT-6.2 Astra is caller-only. Its prior ceiling cannot reach GPT-6.3.
+[[callers]]
 id = "gpt-6.2-astra"
-workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"]
+workers = ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol"]
 
 # Earlier callers retain only workers from their original allowlists.
 [[callers]]

@@ -25,7 +25,7 @@ The example is deliberately different from the bundled default:
 | Default objective | `balanced` |
 | Worker pool | Luna/max and Sol/high or xhigh |
 | Luna or Terra caller | Luna workers only |
-| Sol or Astra caller | Luna or Sol workers |
+| Sol 6.2, Astra 6.2 or Astra 6.3 caller | Luna or Sol workers |
 | Terra or Astra worker | Excluded; both can still be callers |
 
 This is a starting point, not a benchmark-backed recommendation. It does not alter `codex-personal.toml`, whose default remains `efficiency`. Do not edit the installed example as your active configuration.

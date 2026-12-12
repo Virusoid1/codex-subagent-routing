@@ -52,7 +52,7 @@ The bundled `profiles/codex-personal.toml` is the Codex default. Claude Code req
 
 | Evidence | Scope |
 | --- | --- |
-| Documented minimum | GPT-6.1 Terra requires Codex CLI **0.159.0+** in the [official model documentation](https://learn.chatgpt.com/docs/models), checked 2026-10-27. This is a model requirement, not the skill's tested minimum. |
+| Documented minimum | For Codex CLI with ChatGPT sign-in, [OpenAI lists](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex) **0.177.1+** for GPT-6.3 Astra and **0.166.0+** for GPT-6.2 Astra or Sol (checked 2026-12-12). [Terra guidance](https://learn.chatgpt.com/docs/models) lists **0.159.0+** for GPT-6.1 Terra (checked 2026-10-27). Verify the actual host separately. |
 | Locally observed | On one maintainer workstation (Windows, 2026-10-27), `codex.exe --version` returned `codex-cli 0.164.0-alpha.11.1`. Hosts differ: on a different Windows setup (2026-11-03) the npm-installed CLI reported `codex-cli 0.163.0`. These are point observations on particular machines, not host guarantees. Separately, a collaboration session recorded Luna/max and Terra/high assignments; that record does not establish which executable the session used. |
 | Not established | The complete model/effort pool, standalone CLI at the minimum version, other desktop/IDE versions, and Claude Code end-to-end routing. Package and installer tests do not establish these. |
 

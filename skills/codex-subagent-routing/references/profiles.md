@@ -17,31 +17,66 @@ The selected TOML is authoritative for allowed pairs and callers, subject to gov
 | Luna | `gpt-6-luna` |
 | Terra | `gpt-6.1-terra` |
 | Sol | `gpt-6.2-sol` |
-| Astra | `gpt-6.2-astra` |
+| Astra | `gpt-6.3-astra` |
+| M4 | `ccs-minimax/MiniMax-M4` |
+| GLM | `ccs-zhipu/glm-5.4` |
 | Legacy Sol | `gpt-6.1-sol` (max only) |
 
-Legacy `gpt-6-astra` is a caller only, with its original Luna, Terra and legacy Sol allowlist; legacy `gpt-6.1-sol` has the same caller allowlist. `gpt-6-sol` and `gpt-5.6-terra` are not aliases or fallbacks. Read the TOML for the pool, efforts, default objective and immediate-caller limits; those limits are policy, not a universal performance ranking. Custom policies declare their own verified pool. Historical benchmarks or broader host/API support do not expand it. Unknown callers stay with the caller; no profile changes main-agent settings or global defaults.
+Only a verified GPT-6.3 Astra caller can assign GPT-6.3 Astra. GPT-6.2 Astra is caller-only and shares the GPT-6.2 Sol ceiling. Legacy `gpt-6-astra` is a caller only, with its original Luna, Terra and legacy Sol allowlist; legacy `gpt-6.1-sol` has the same caller allowlist. `gpt-6-sol` and `gpt-5.6-terra` are not aliases or fallbacks. Read the TOML for the pool, efforts, default objective and immediate-caller limits; those limits are policy, not a universal performance ranking. Custom policies declare their own verified pool. Historical benchmarks or broader host/API support do not expand it. Unknown callers stay with the caller; no profile changes main-agent settings or global defaults.
 
 ## Personal effort choices
 
-Use these preferences with the bundled Codex policy or a personal policy that adopts them. First filter by the immediate caller, live host and hard budget or deadline. Under `balanced` and `efficiency`, Terra/high is the starting preference for bounded coding against a known or readily verifiable contract. Under `quality`, choose for first-pass reliability within the same constraints. The effort names apply within each model family.
+Use these starting preferences for the bundled Codex policy and personal policies adopting them. Filter by the immediate caller, host support, hard budget and deadline first. Pick the row for the hardest unresolved decision and the column for the selected objective. Choose directly without trying cheaper models first. All columns keep the same acceptance checks.
 
-| Model and effort | When to select it |
-| --- | --- |
-| Luna/max | The mapping is specified and the whole result is cheap to check, such as an exact extraction or mechanical edit. If source meaning needs interpretation, consider Terra. |
-| Terra/medium | The source and desired outcome are clear, but a person would need some judgment to produce the result. Examples include summarizing supplied material for a reader or interpreting a screen with a visible end state. |
-| Terra/high | Implement, trace or review a bounded behavior when the expected contract is known or can be checked from source or tests. A feature spanning several files can still fit here. |
-| Terra/xhigh | The contract is known, but several constraints interact. For example, check retry, ordering and cancellation cases against a specified state machine. If the hard part is identifying which component owns the behavior, compare eligible Sol/high. |
-| Terra/max | The main deliverable needs a sustained, checkable argument within the same bounded problem, such as deriving why an invariant holds across every transition. Choose this over Terra/xhigh when shorter case checks would leave the central claim open. A Terra caller can make this choice within its own ceiling. |
-| GPT-6.1 Sol/max | For a source-backed answer about implicit repository behavior, such as which hook takes precedence when two defaults interact. Prefer Terra/high for a direct source trace. Compare 6.2 Sol when the deliverable also requires diagnosis or a patch. |
-| GPT-6.2 Sol/high | A consequential relationship is still unknown. For example, competing explanations point to different state owners and a focused observation can distinguish them. Use it for a bounded diagnosis or change that depends on resolving that uncertainty. |
-| GPT-6.2 Sol/xhigh | Prefer for cost-sensitive, high-intensity reasoning. Examples include interpreting successive observations to diagnose interacting failures, or carrying a derivation across several dependent steps. |
-| GPT-6.2 Sol/max | Reserve for **both** budget sensitivity and patch quality as the primary acceptance criterion. For example, the reviewer will judge whether the diff is mergeable, including behavior, tests and maintainability. A code change alone does not satisfy both conditions. |
-| Astra/medium | A tight deadline favors a short, bounded judgment, and there is a concrete reason to prefer Astra for the decision. For example, reconcile conflicting evidence for a time-limited review where the reader can check the cited sources. If speed is the only consideration, compare Terra or Sol. |
-| Astra/high | Choose directly when a wrong decision would force costly downstream work and the budget permits, even when cost also matters. For example, the chosen compatibility contract will guide multiple consumers before integration can expose errors. |
-| Astra/xhigh | Choose when costly rework combines with a chain of dependent decisions that must be reasoned through together before credible validation. For example, compatibility rules, migration order and rollback guarantees each depend on the others. An expensive but isolated decision still fits Astra/high. This is the worker ceiling. |
+| Decision | `efficiency` | `balanced` | `quality` |
+| --- | --- | --- | --- |
+| Apply an exact mapping with a complete comparison | Luna/max | Luna/max | Luna/max |
+| Interpret supplied material or a screen with a visible end state | Terra/medium | Terra/medium | Terra/high |
+| Implement, trace or review a known contract with a decisive early test | Terra/high | Terra/high | Terra/high |
+| Check interacting cases against fixed rules, such as ordering and cancellation | Terra/xhigh | Terra/xhigh | Terra/xhigh |
+| Identify which component owns a behavior using one cheap probe, with a local repair | Terra/high | Astra/medium | Astra/high |
+| Choose a local design or adapt a patch when one focused check can settle the choice | Astra/medium | Astra/medium | Astra/high |
+| Diagnose through several dependent observations, each cheaply verifiable with local recovery | Astra/medium | Astra/high | Astra/high |
+| Make a difficult design tradeoff or a decision whose error would spread before detection | Astra/high | Astra/high | Astra/high |
+| Resolve costly interdependent decisions that cannot be credibly checked in isolation | Astra/xhigh | Astra/xhigh | Astra/xhigh |
 
-When conditions overlap, an affordable Astra/high takes precedence for costly rework. Use Astra/xhigh only for the additional reasoning need above. Otherwise use Sol/xhigh for cost-sensitive intensive work, with Sol/max as the narrow patch exception. If a hard limit excludes a preferred pair, reconsider eligible options against the original deliverable. A Terra caller compares Luna and Terra. An unavailable model or an unused tier is never a reason to raise effort.
+- **Efficiency** minimizes expected cost through acceptance. Prefer a cheaper early check when it can distinguish the likely failure. Pay for a stronger route directly if it prevents more rework or releases real blockers.
+- **Balanced** keeps well-specified implementation on Terra. Use Astra/medium for a focused judgment and Astra/high when each finding changes the next decision. Include handoff and waiting through acceptance.
+- **Quality** favors first-pass reliability on uncertain judgments. Prefer Astra/high earlier when explanations or designs compete. Routine deterministic work gains little from additional reasoning. Keep Astra/xhigh for the coupled, costly case above.
+
+### Specialized choices and constraints
+
+- A sustained, checkable proof of a fixed invariant can use Terra/max when case analysis alone would leave the central claim open. This remains available to a Terra caller.
+- For implicit repository behavior as the final answer, consider GPT-6.1 Sol at max when source citations can be verified and time permits. Reassess if the deliverable includes diagnosis or implementation.
+- Compare GPT-6.2 Sol if caller or host limits exclude Astra, comparable accepted tasks favor Sol, or metered costs justify it. Use Sol/high for a focused judgment and Sol/xhigh for dependent reasoning. A Terra caller can compare only Luna and Terra. Retain work if no legal alternative meets the original checks.
+- Treat the Astra preferences as task-fit judgments. Use an included-usage advantage only when the plan and speed support it. For purchased credits, API billing, other speeds or unknown terms, compare actual terms and total expected usage where available. Never assume a discount, switch billing modes or equate tokens with accepted-task cost.
+
+### When efficiency justifies a more expensive route
+
+Compare two eligible routes against the same acceptance checks and hard limits. Include any cheap check in the lower-cost plan. Spend more when the expected reduction in rework or blocked time justifies the difference.
+
+- **When would the error surface?** If a cheap contract test can distinguish the relevant failure before handoff, run it while the author can still fix the decision locally. A smoke test that would pass under both interpretations leaves the risk open.
+- **Who would redo work?** Consider whose work would need revision by the time the error surfaces. If several consumers would implement the wrong contract and discover it only at integration, select eligible Astra/high directly within budget. The same contract with an effective early check and a local repair can stay on Terra/high.
+- **Who is actually waiting?** If two routes meet the deadline and consumers have independent work until either result arrives, choose the lower-cost plan. If integration is idle pending this decision, compare how soon each route could deliver an accepted answer, including handoff and review. A faster eligible route is worth its premium when it would materially shorten that wait. Higher reasoning effort alone gives no evidence of faster delivery.
+
+### Optional CC Switch workers
+
+Apply this section only when the user has opted in to these providers directly or through an explicitly selected personal policy. Catalog presence and bundled allowlists alone grant no permission. Only a verified 6.3 Astra parent can assign these workers in the bundled pool. Neither is a caller. Check the exact case-sensitive ID, selected policy, current provider mapping, live effort support and applicable data rules. Keep secrets and unapproved material out of prompts, files, tools and inherited history. Use a scoped handoff without a history fork. If access cannot be bounded appropriately, stay on a permitted GPT route.
+
+Start with the GPT choice for the task. For eligible work below, compare the indicated external candidate against that choice. Under `efficiency`, prefer the external route when the available allowance or comparable evidence supports a lower completion cost. Under `balanced`, favor these specialists for bounded work with decisive checks when budget and waiting time permit. Under `quality`, require relevant first-pass evidence for switching or an explicit provider choice. Keep consequential design and coupled decisions on the original matrix. Never infer prices, interchangeable effort levels or first-pass rates from a catalog.
+
+All three objectives require `max` for either external model. Verify the effective effort on new and reused workers. If `max` is unavailable or cannot be verified, follow the fallback below without lowering the effort.
+
+- **M4/max** for a bounded patch with a regression test or a reproducible terminal failure with checkable steps.
+- **GLM/max** for independent constraint checks, invariant review or a reproducible counterexample.
+
+### External model fallback
+
+1. **Before dispatch**, skip an optional route if the catalog entry, provider mapping, effort, permission or service is unavailable. A missing optional worker does not invalidate an otherwise valid policy. An invalid selected policy or unknown caller still blocks delegation. Never guess an alias.
+2. **After dispatch**, distinguish operational failure (unavailable service, access denial, rate limit, exhausted quota, timeout or transport error) from a failed acceptance check. On operational failure, exclude external routes for the rest of this assignment. Do not probe, loop, switch to another external provider or treat the outage as a reasoning failure. Diagnose an incorrect result under the usual repair rules.
+3. **Before retrying work**, check worker status, completed output, diffs and side effects. A timeout may leave the original worker running. Do not repeat writes or start a competing worker while ownership or effects are unresolved. Preserve valid work and hand off only what remains.
+4. **Reapply the GPT matrix** for the original task, objective and checks within the same selected policy. Recheck caller ceiling, role pins, effective model and effort, data permissions, remaining budget and deadline. For example, a known-contract patch can return to Terra/high, while balanced dependent diagnosis favors Astra/high. Never copy an external effort onto a GPT model. If switching is forbidden, the host cannot express the choice, or no GPT pair fits, keep responsibility with the caller and report the blocker. Never relax a provider-only instruction.
+5. **Report once** which route was unavailable, the reason, the replacement or unresolved state, and any partial effects. Keep attempt costs separate. On a later assignment, reconsider eligibility from current evidence and honor known outages or cooldowns. No global settings changes.
 
 ## Policy freshness and existing workers
 

@@ -30,3 +30,7 @@ workers = ["gpt-6-luna", "gpt-6.2-sol"]
 [[callers]]
 id = "gpt-6.2-astra"
 workers = ["gpt-6-luna", "gpt-6.2-sol"]
+
+[[callers]]
+id = "gpt-6.3-astra"
+workers = ["gpt-6-luna", "gpt-6.2-sol"]

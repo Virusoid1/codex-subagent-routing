@@ -1,14 +1,14 @@
 # Host contracts
 
-Official documentation checked 2026-10-27; each host section records the date of its own facts, and current tool schemas and installed host versions override this reference. Read only the applicable host section. Inspect relevant model/effort/role settings, not credentials or unrelated configuration.
+Use the dates in each host section. Current tool schemas and installed host versions take precedence. Read only the applicable host section. Inspect relevant model/effort/role settings, not credentials or unrelated configuration.
 
 ## Codex
 
-GPT-6.1 Terra requires Codex CLI **0.159.0+** ([official model documentation](https://learn.chatgpt.com/docs/models), checked 2026-10-27). This model requirement does not establish full routing compatibility; verify account availability, the live tool schema and effective model/effort settings on the actual host.
+For Codex CLI with ChatGPT sign-in, [OpenAI lists](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex) **0.177.1+** for GPT-6.3 Astra and **0.166.0+** for GPT-6.2 Astra or Sol (checked 2026-12-12). GPT-6.1 Terra requires Codex CLI **0.159.0+** ([official model documentation](https://learn.chatgpt.com/docs/models), checked 2026-10-27). This model requirement does not establish full routing compatibility; verify account availability, the live tool schema and effective model/effort settings on the actual host.
 
 Custom roles use TOML in `.codex/agents/` or `~/.codex/agents/`, with `name`, `description` and `developer_instructions`. Precedence, highest to lowest: role TOML `model` and `model_reasoning_effort` pins, explicit spawn settings, `[agents]` defaults, parent values. A model-only choice may inherit or default the effort: verify both. Live spawn surfaces can use different field names, so follow their current schemas for per-call settings.
 
-Use verified inherited or role-pinned model/effort settings when compliant and useful; no redundant explicit overrides are required. When the effective pair must change, use supported controls and resolve any conflicting role pins. With `fork_turns`, full-history forks inherit settings and do not accept overrides. To select a different pair, use `none` and a self-contained handoff, or another live-schema-supported mode that permits overrides. Inherited Ultra remains outside the bundled worker pool. Do not assume other Codex surfaces expose the same fields.
+Use verified inherited or role-pinned model/effort settings when compliant and useful; no redundant explicit overrides are required. When the effective pair must change, use supported controls and resolve any conflicting role pins. With `fork_turns`, full-history forks inherit settings and do not accept overrides. To select a different pair, use `none` and a self-contained handoff, or another live-schema-supported mode that permits overrides. Inherited Ultra and Persistent remain outside the bundled worker pool. Do not assume other Codex surfaces expose the same fields.
 
 On the current collaboration surface, `followup_task` continues an existing worker, starting a turn when idle or delivering instructions during active work; `send_message` does not wake an idle worker. Neither exposes model, effort or role overrides. Check the live schema before using another host's controls; a follow-up does not clear prior context or replace role instructions.
 
@@ -25,12 +25,18 @@ The concrete model/effort examples below use the bundled `codex-personal` policy
 | Verified inherited or role-pinned pair | Verify both effective settings against the policy, immediate caller's allowance, user constraints and live host support. A Terra/high caller may use a full-history fork with a compatible unpinned role when the inherited Terra/high pair is verified and eligible. |
 | Luna/max with supported explicit overrides | `model="gpt-6-luna"`, `reasoning_effort="max"`, compatible fork mode such as `fork_turns="none"`; no inherited Ultra or unspecified effort. |
 | Terra with supported explicit overrides | `model="gpt-6.1-terra"` with explicit `medium`, `high`, `xhigh` or `max`; check current host support and caller allowance. Do not inherit Luna/max or use `gpt-5.6-terra` as an alias. |
-| Sol 6.2 with supported explicit overrides | `model="gpt-6.2-sol"` with `high`, `xhigh` or `max`; legacy `gpt-6.1-sol` is `max` only. Never substitute historical `gpt-6-sol`. |
-| Astra 6.2 with supported explicit overrides | `model="gpt-6.2-astra"` with `medium`, `high` or `xhigh`; legacy `gpt-6-astra` is caller only. |
+| Sol 6.2 with supported explicit overrides | `model="gpt-6.2-sol"` with `high` or `xhigh`. Legacy `gpt-6.1-sol` is `max` only. Never substitute historical `gpt-6-sol`. |
+| Astra 6.3 with supported explicit overrides | `model="gpt-6.3-astra"` with `medium`, `high` or `xhigh`. Only a verified 6.3 Astra caller may select it. `gpt-6.2-astra` and `gpt-6-astra` are caller-only. |
 | Bare role, model-only setting or pinned role | Resolve pins/defaults/inheritance and verify the effective pair. Retain compliant settings; use explicit supported controls only when a change is needed. If compliance cannot be established, retain work with the caller, without changing global settings. |
 | Existing worker or changed policy | Verify the effective pair before further assignment. A follow-up preserves settings unless a supported host control changes them. |
 
-The explicit-override examples require a fork mode that accepts overrides, such as `fork_turns="none"`. The collaboration tool observed on 2026-11-19 lists 6.2 Sol and Astra, 6.1 Terra and Sol, and 6 Astra as explicit model overrides, but not Luna. Check each actual tool schema; this observation is not a universal host limit. Full-history forks cannot take those overrides; they remain eligible when the inherited effective pair is verified and compliant.
+Use overrides only when the live tool permits them. On 2026-12-12 one Codex surface exposed `fork_context` and listed all five worker models, including Luna. It restricted explicit model overrides to user requests. Other surfaces can expose `fork_turns` with different constraints. A model listing alone grants no override permission. Verify inherited settings and role pins, including when a full-history fork is required.
+
+### CC Switch aggregation
+
+[CC Switch's aggregation guide](https://github.com/farion1231/cc-switch/blob/main/docs/user-manual/en/4-proxy/4.6-aggregation.md) describes how published IDs select providers and how Codex subagent defaults are set. Check the active catalog and live worker controls, including `default_subagent_model` and `default_subagent_reasoning_effort` when present. Never change the default provider or client configuration as a routing side effect.
+
+The personal policy uses two optional IDs observed on 2026-12-12. Verify both the namespace and the model name at dispatch. A suffix match, another provider with the same display name, or a sibling Flash model is insufficient. Recheck the effective target after any role pin or inherited setting. A published effort is a selectable control, not proof that the upstream service applied it. See [provider permissions](profiles.md#optional-cc-switch-workers) and [external model fallback](profiles.md#external-model-fallback). A GPT replacement still requires a verified working route if it shares the same proxy.
 
 ## Claude Code
 

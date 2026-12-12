@@ -46,7 +46,7 @@ CODEX_ROLE = PACKAGE / "assets" / "agents" / "codex" / "routing-contract-worker.
 CLAUDE_ROLE = PACKAGE / "assets" / "agents" / "claude-code" / "routing-contract-worker.md"
 TASK_OUTCOME = PACKAGE / "assets" / "task-outcome.example.json"
 
-FAMILY_NAMES = ("Luna", "Terra", "Sol", "Astra")
+FAMILY_NAMES = ("Luna", "Terra", "Sol", "Astra", "M4", "GLM")
 OBJECTIVES = ("quality", "balanced", "efficiency")
 
 README_H2_PAIRS = (
@@ -287,15 +287,21 @@ def test_personal_policy_matches_documented_pool() -> None:
         "gpt-6-luna": ["max"],
         "gpt-6.1-terra": ["medium", "high", "xhigh", "max"],
         "gpt-6.1-sol": ["max"],
-        "gpt-6.2-sol": ["high", "xhigh", "max"],
-        "gpt-6.2-astra": ["medium", "high", "xhigh"],
+        "gpt-6.2-sol": ["high", "xhigh"],
+        "gpt-6.3-astra": ["medium", "high", "xhigh"],
+        "ccs-minimax/MiniMax-M4": ["max"],
+        "ccs-zhipu/glm-5.4": ["max"],
     }
     assert "gpt-6-sol" not in models
     assert callers == {
         "gpt-6-luna": ["gpt-6-luna"],
         "gpt-6.1-terra": ["gpt-6-luna", "gpt-6.1-terra"],
         "gpt-6.2-sol": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol"],
-        "gpt-6.2-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra"],
+        "gpt-6.2-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol"],
+        "gpt-6.3-astra": [
+            "gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.3-astra",
+            "ccs-minimax/MiniMax-M4", "ccs-zhipu/glm-5.4",
+        ],
         "gpt-6.1-sol": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"],
         "gpt-6-astra": ["gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol"],
     }
@@ -323,9 +329,10 @@ def test_example_policy_is_inert_with_caller_only_terra_and_astra() -> None:
         "gpt-6.1-terra": ["gpt-6-luna"],
         "gpt-6.2-sol": ["gpt-6-luna", "gpt-6.2-sol"],
         "gpt-6.2-astra": ["gpt-6-luna", "gpt-6.2-sol"],
+        "gpt-6.3-astra": ["gpt-6-luna", "gpt-6.2-sol"],
     }
     assert "gpt-6.1-terra" not in models
-    assert "gpt-6.2-astra" not in models
+    assert not {"gpt-6.2-astra", "gpt-6.3-astra"} & models.keys()
     assert all("ultra" not in efforts for efforts in models.values() for effort in efforts)
     assert all(worker in models for workers in callers.values() for worker in workers)
 
@@ -334,7 +341,8 @@ def test_readmes_show_policy_ids_and_aligned_structure() -> None:
     readmes = [ROOT / "README.md", ROOT / "README.zh-CN.md"]
     texts = [path.read_text(encoding="utf-8") for path in readmes]
 
-    for model_id in ("gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6-astra"):
+    policy = personal_policy()
+    for model_id in policy_callers(policy).keys() | policy_models(policy).keys():
         assert all(model_id in text for text in texts)
     assert all("efficiency" in text for text in texts)
     assert all("ultra" in text for text in texts)
@@ -505,7 +513,7 @@ def policy_callers(policy: dict[str, Any]) -> dict[str, list[str]]:
 def documented_family_mapping(text: str) -> dict[str, str]:
     """Read the compact family/ID rows without depending on surrounding prose."""
     rows = re.findall(
-        r"^\|\s*(Luna|Terra|Sol|Astra)\s*\|\s*`([^`]+)`\s*\|\s*$",
+        r"^\|\s*(Luna|Terra|Sol|Astra|M4|GLM)\s*\|\s*`([^`]+)`\s*\|\s*$",
         markdown_without_fenced_code(text),
         re.MULTILINE,
     )
@@ -519,7 +527,9 @@ def test_documented_family_names_map_to_pool_models() -> None:
         "Luna": "gpt-6-luna",
         "Terra": "gpt-6.1-terra",
         "Sol": "gpt-6.2-sol",
-        "Astra": "gpt-6.2-astra",
+        "Astra": "gpt-6.3-astra",
+        "M4": "ccs-minimax/MiniMax-M4",
+        "GLM": "ccs-zhipu/glm-5.4",
     }
     assert set(mapping.values()) | {"gpt-6.1-sol"} == set(policy_models(personal_policy()))
     assert "gpt-6.1-sol" in profiles_reference_text()
@@ -546,6 +556,8 @@ def test_personal_callers_do_not_expand_ceilings_by_nesting() -> None:
     callers = policy_callers(policy)
     for legacy in ("gpt-6.1-sol", "gpt-6-astra"):
         assert not {"gpt-6.2-sol", "gpt-6.2-astra"} & set(callers[legacy])
+    assert {c for c, workers in callers.items() if "gpt-6.3-astra" in workers} == {"gpt-6.3-astra"}
+    assert all("gpt-6.2-astra" not in workers for workers in callers.values())
     assert_no_nested_ceiling_escalation(custom_example_policy())
 
 
@@ -565,7 +577,7 @@ def test_skill_routes_stay_inside_the_bundled_policy() -> None:
     mapping = documented_family_mapping(profiles_reference_text())
     models = policy_models(personal_policy())
 
-    families = set(re.findall(r"\b(Luna|Terra|Sol|Astra)\b", text))
+    families = set(re.findall(rf"\b({'|'.join(FAMILY_NAMES)})\b", text))
     assert families
     for family in families:
         assert family in mapping, f"{family} is not a documented pool family"
@@ -573,17 +585,69 @@ def test_skill_routes_stay_inside_the_bundled_policy() -> None:
 
     pairs: set[tuple[str, str]] = set()
     for family, first, second in re.findall(
-        r"\b(Luna|Terra|Sol|Astra)/([a-z]+) or ([a-z]+)\b", text
+        r"\b(Luna|Terra|Sol|Astra|M4|GLM)/([a-z]+) or ([a-z]+)\b", text
     ):
         pairs.add((family, first))
         pairs.add((family, second))
-    for family, effort in re.findall(r"\b(Luna|Terra|Sol|Astra)/([a-z]+)\b", text):
+    for family, effort in re.findall(r"\b(Luna|Terra|Sol|Astra|M4|GLM)/([a-z]+)\b", text):
         pairs.add((family, effort))
 
     assert pairs
     for family, effort in pairs:
         model_id = mapping[family]
         assert effort in models[model_id], f"{family}/{effort} is outside the policy"
+
+
+def objective_routes(column: str) -> list[tuple[str, ...]]:
+    text = profiles_reference_text()
+    header = f"| {column} | `efficiency` | `balanced` | `quality` |"
+    assert text.count(header) == 1
+    table = text.split(header)[1].split("\n\n", 1)[0].strip().splitlines()
+    routes = []
+    for line in table[1:]:
+        task, *choices = [cell.strip() for cell in line.strip("|").split("|")]
+        assert task and len(choices) == len(OBJECTIVES)
+        routes.append(tuple(choices))
+    assert routes
+    return routes
+
+
+def test_personal_objective_matrix_covers_distinct_choices_within_the_pool() -> None:
+    mapping = documented_family_mapping(profiles_reference_text())
+    models = policy_models(personal_policy())
+    routes = objective_routes("Decision")
+    for choices in routes:
+        for choice in choices:
+            family, effort = choice.split("/")
+            assert mapping[family].startswith("gpt-")
+            assert effort in models[mapping[family]]
+    # Same acceptance standard for exact work and costly, coupled decisions.
+    assert ("Luna/max",) * 3 in routes
+    assert ("Astra/xhigh",) * 3 in routes
+    assert ("Terra/high", "Astra/medium", "Astra/high") in routes
+    assert ("Astra/medium", "Astra/high", "Astra/high") in routes
+
+
+def test_aggregate_routes_are_leaf_workers_with_a_native_fallback() -> None:
+    policy = personal_policy()
+    models, callers = policy_models(policy), policy_callers(policy)
+    external = {"ccs-minimax/MiniMax-M4", "ccs-zhipu/glm-5.4"}
+    assert external.isdisjoint(callers)
+    assert {c for c, ws in callers.items() if external.intersection(ws)} == {"gpt-6.3-astra"}
+    assert external.isdisjoint(policy_models(custom_example_policy()))
+
+    mapping = documented_family_mapping(profiles_reference_text())
+    assert all(models[model] == ["max"] for model in external)
+    pairs = re.findall(r"\b(M4|GLM)/([a-z]+)\b", profiles_reference_text())
+    assert {(mapping[family], effort) for family, effort in pairs} == {
+        (model, "max") for model in external
+    }
+
+    # Fallback must still cover all three objectives with both providers absent.
+    native = set(callers["gpt-6.3-astra"]) - external
+    for choices in objective_routes("Decision"):
+        assert all(mapping[pair.split("/")[0]] in native for pair in choices)
+    assert "(references/profiles.md#external-model-fallback)" in skill_text()
 
 
 def assert_standalone_objectives(text: str) -> None:

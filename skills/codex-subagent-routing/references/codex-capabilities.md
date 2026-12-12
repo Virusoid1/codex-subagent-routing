@@ -1,34 +1,28 @@
 # Codex personal profile: capability comparisons
 
-Use this reference only when a task-fit comparison needs more detail than [the routing procedure](../SKILL.md). These are hypotheses within [codex-personal.toml](../profiles/codex-personal.toml), not universal model tiers or measured local first-pass rates.
-
-In the bundled pool, Sol and Astra mean GPT-6.2. GPT-6.1 Sol is named explicitly where its max effort is relevant. Policy limits and benchmark settings are recorded separately. [Current comparison](benchmark-evidence.md#astra-and-sol-evidence-checked-2026-11-19)
+Use the [objective matrix](profiles.md#personal-effort-choices) for routing. The examples below explain what would change the decision under the [personal policy](../profiles/codex-personal.toml). Astra refers to GPT-6.3 Astra. Sol refers to GPT-6.2 Sol unless an earlier version is named.
 
 ## Decision rules
 
-Use the [personal effort choices](profiles.md#personal-effort-choices) for the starting route and tie-breaks across all allowed efforts. Compare only pairs supported by the host, immediate caller and selected policy. Give the expected task-specific benefit when choosing more reasoning or a different model. A prior failure on a cheaper worker is unnecessary.
+The same retry defect can require different decisions.
 
-For example, the same retry bug can justify different assignments. A failing test against a known retry contract suits Terra/high. If the retry contract is known but cancellation and ordering produce interacting cases, consider Terra/xhigh. If the contract depends on which of two components owns the retry, Sol/high can distinguish their predictions against a targeted trace. A cost-sensitive investigation requiring a series of dependent probes favors Sol/xhigh. If the conclusion will guide a costly change to multiple consumers before integration tests can expose a mistake, choose eligible Astra/high within budget.
+| Required decision | What would settle it | Routing judgment |
+| --- | --- | --- |
+| Correct a specified retry count | A test fails before the patch and checks the send count afterward | Terra/high across objectives. For a mechanical fixture conversion with exhaustive comparison, Luna/max suffices. |
+| Find out whether the client or queue owns retries | Correlate one request across both counters before changing code. A mistake is cheap to repair. | Efficiency favors Terra/high with that probe. Balanced favors Astra/medium for the ownership judgment. Quality favors Astra/high to reduce the risk of a wrong initial interpretation. |
+| Diagnose a sequence of interacting failures | Each trace determines the next observation. Every hypothesis can be checked locally. | Efficiency can use Astra/medium. Balanced and quality favor Astra/high. |
+| Define the retry contract used by several teams | Integration would expose an error only after consumers implement it | Choose eligible Astra/high directly across objectives. A new early contract test may reduce the risk. |
+| Coordinate ownership, idempotency keys and rollback | Mixed-version behavior can be assessed only after all three decisions are made | Costly rework plus joint validation justifies Astra/xhigh. |
 
-On follow-up, check whether the original acceptance test still describes the work. Another observation in the same investigation may benefit from the existing worker's context. A new request for a mechanical edit after the diagnosis has its own fit and handoff cost. Neither the length of the thread nor its response count measures the difficulty of that edit.
+If the immediate caller excludes Astra, compare eligible alternatives. GPT-6.2 Sol/high can handle a focused diagnosis and Sol/xhigh can handle dependent probes. A Terra parent can use Terra/xhigh for interactions under fixed rules or Terra/max for a checkable proof. Keep the decision with the caller when acceptance is uncertain under every legal assignment.
 
 ## Task comparisons
 
-| Success-critical capability | Distinction to consider |
-| --- | --- |
-| Bounded implementation, refactoring, review/tests or documentation | Terra/high may own a feature, cross-file edit, refactor or regression tests against clear requirements; it is not limited to tiny patches. New code and absent tests do not exclude it. Luna remains eligible for mechanical changes; simpler writing may use Terra/medium. Compare Sol for interacting invariants. Choose eligible Astra/high directly when rework would be costly and the budget allows. |
-| Visual understanding, writing and computer use | Terra is an initial candidate for image/screen reasoning and audience-aware writing. Verify facts, saved state and completion reports; visual appeal or fluent prose alone is insufficient. Choose medium/high by reasoning need. |
-| Reconstruct implicit repository behavior | Prefer Terra/high for verifiable source tracing, callbacks and state paths; Luna can handle straightforward lookup. For questions about implicit repository behavior, compare GPT-6.1 Sol at max with eligible 6.2 Sol efforts. The older model led the repository Q&A subscore in the dated Codex comparison. Use 6.2 Sol for difficult ownership or state interactions that need implementation or diagnosis. |
-| Iterative terminal diagnosis | Terra/high may build reproductions and compare cross-component hypotheses through observable feedback; iterations that make progress are normal. Prefer Sol/xhigh for cost-sensitive, high-intensity diagnosis. Choose eligible Astra/high directly if a wrong diagnosis would require expensive changes and the budget allows. |
-| Implement a known algorithm or numerical method | Prefer Terra/high for bounded implementation with assumptions and reference outputs/tolerances; Luna can perform mechanical translation. Compare Sol high/xhigh for difficult integration semantics, precision/stability or uncovered relevant edge cases. A scientific domain alone sets no effort floor. |
-| Derive or adapt a method | Identify the missing recurrence, invariant, correctness/error/complexity argument or counterexample. Compare allowed pairs for that reasoning need; derivation sets no automatic floor. For sustained derivation, compare eligible Sol/xhigh and Astra efforts against cost and rework risk. Check the argument and assumptions, not just executable examples. |
-| Factual reliability across conflicting sources | Retrieve missing evidence first. Compare each effort's relevant reliability evidence and verify source completeness. Use dated comparisons for the exact model and effort under consideration. Extra effort cannot supply missing knowledge. |
-| Long-context extraction, synthesis or comparison | Luna remains eligible for straightforward extraction; compare Terra for synthesis or writing requiring judgment. Compare Sol for materially conflicting evidence, hard-to-check conclusions or consequential decisions. Length alone does not justify promotion; acceptance includes deliverable completeness. |
+- **Implementation and review.** A multi-file change can stay on Terra/high when the behavior is specified and a focused regression check catches mistakes. Compare Astra when the worker must choose the contract or make a difficult patch tradeoff.
+- **Screens, writing and synthesis.** Terra/medium can interpret visible state and adapt supplied material for a reader. Check the saved result and source coverage. Retrieve missing facts first. Use the judgment rows when sources materially conflict.
+- **Repository questions.** For implicit behavior such as precedence between interacting defaults, compare GPT-6.1 Sol at max if the answer itself is the deliverable. Require source evidence. Use Terra/high for a direct trace and reassess for a subsequent fix.
+- **Algorithms.** Implement a known method against reference outputs or tolerances on Terra/high. For a derivation identify the missing invariant, proof or counterexample. Apply the matrix to that decision. Domain and input length alone set no effort floor.
 
 ## Evidence and effort limits
 
-- Terra/high is a user-selected default. The November Codex comparison reports Terra/max. Terra/high acceptance and completion cost on the user's tasks remain unmeasured.
-- The Codex comparison favors 6.2 Sol/xhigh over its max effort on the rounded composite and favors max on FrontierCode-AA. The patch subscore supports keeping Sol/max as a budget-sensitive option when patch quality determines acceptance. A 6.1 Sol/max advantage on repository Q&A supports keeping that specific option.
-- The Intelligence Index compares the two Astra generations at all three allowed efforts. The Codex coding table covers all three efforts for 6.2 Astra and only max for GPT-6 Astra. Assigning Astra to a particular architecture or concurrency task remains a task-fit judgment. [Benchmarks and settings](benchmark-evidence.md#astra-and-sol-evidence-checked-2026-11-19)
-- Compare complete accepted-task cost: worker attempts, cache/input/output/reasoning use, tool waits, context transfer, parent corrections and review. Public API task prices are labeled proxies, not subscription charges. Fast generation is not end-to-end latency; missing cost/quality remains unknown.
-- Preserve useful worker context when transfer would cost more, but reassess each new package. Never require every effort level, duplicate each task on a higher model, target model shares or launch paid trials as part of routing.
+[December Codex results and pricing](benchmark-evidence.md#astra-and-sol-evidence-checked-2026-12-12) support comparing these options. The objective-specific preferences remain hypotheses. The earlier Codex table reports Terra/max, leaving Terra/high performance unmeasured. Compare matched first-pass acceptance, time through review and full cost including attempts, tools, handoff and parent repair. Reconsider the route for each new deliverable. Avoid model quotas, duplicate verification workers and unauthorized trials.

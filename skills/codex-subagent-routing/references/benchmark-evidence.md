@@ -1,5 +1,33 @@
 # Capability evidence for routing
 
+## External model evidence checked 2026-12-12
+
+[Artificial Analysis compares MiniMax M4 and GLM 5.4](https://artificialanalysis.ai/models/comparisons/minimax-m4-vs-glm-5-4) in its Intelligence Index v5.0.2. At max, M4 scored 56.1% on Terminal-Bench 4.1 and 32.9% on FrontierCode-AA 2.0, versus 46.5% and 28.2% for GLM. On the CritPt v2 hard subset, GLM scored 52.0% and M4 49.0%. M4 medium and high both scored 28.1% on FrontierCode. Extra effort need not improve a particular result.
+
+These are leads for [bounded implementation and independent reasoning](profiles.md#optional-cc-switch-workers). CritPt does not measure repository review. The comparison did not test the user's CC Switch routes or establish provider quotas, effective reasoning settings, local acceptance or cost. Keep these rows separate from the Codex Coding Agent Index below.
+
+## Astra and Sol evidence checked 2026-12-12
+
+[Artificial Analysis Coding Agent Index v2.1, Codex rows](https://artificialanalysis.ai/agents/coding-agents/comparisons/codex-vs-opencode). Scores are rounded. Time and API cost are benchmark averages, excluding the caller's review and repair.
+
+| Codex worker | Index | FrontierCode-AA 2.0 | Terminal-Bench 4.1 | SWE-Atlas-QnA-AA | API USD/task | Min/task |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GPT-6.3 Astra / medium | 50 | 40 | 63 | 47 | 1.05 | 8.1 |
+| GPT-6.3 Astra / high | 54 | 44 | 67 | 50 | 2.15 | 10.5 |
+| GPT-6.3 Astra / xhigh | 54 | 43 | 66 | 52 | 3.35 | 14.4 |
+| GPT-6.3 Astra / max (comparison only) | 55 | 45 | 66 | 55 | 6.20 | 22.7 |
+| GPT-6.2 Astra / high (comparison only) | 52 | 42 | 60 | 55 | 2.37 | 15.8 |
+| GPT-6.2 Sol / high | 47 | 38 | 54 | 51 | 0.76 | 10.6 |
+| GPT-6.2 Sol / xhigh | 50 | 40 | 58 | 51 | 0.90 | 12.6 |
+| GPT-6.2 Sol / max (comparison only) | 49 | 42 | 58 | 46 | 1.22 | 17.5 |
+| GPT-6.1 Sol / max | 52 | 42 | 54 | 60 | 1.51 | 21.9 |
+
+Astra medium matches 6.2 Sol xhigh on the rounded composite, with faster benchmark completion and a lower repository Q&A score. Astra high and xhigh tie on the composite. High performs well on terminal and patch tasks, while 6.1 Sol max leads these rows on Q&A. These observations motivate the [objective choices](profiles.md#personal-effort-choices). They do not establish local acceptance rates or savings.
+
+[OpenAI's included-usage guidance](https://help.openai.com/en/articles/20001275-chatgpt-work-and-codex) reports roughly three times the GPT-6.2 Astra allowance for GPT-6.3 Astra on eligible Plus, Pro and Business plans at Standard speed. The comparison is between Astra generations. For [purchased credits](https://learn.chatgpt.com/docs/pricing?codex-pricing-plans=individual), both Astra generations use 200 / 10 / 1,000 credits per million input / cached input / output tokens at Standard speed. GPT-6.2 Sol uses 50 / 2.5 / 250. Verify applicable terms before relying on these numbers.
+
+The following sections preserve earlier measurements and the policies in effect at each date.
+
 ## Astra and Sol evidence checked 2026-11-19
 
 **Astra at the efforts this policy permits.** Artificial Analysis reports higher rounded Intelligence Index v5.0.1 scores and lower average API cost per benchmark task for GPT-6.2 Astra at each matched effort. The index covers multiple domains. A five-point index difference is not a five-percentage-point change in task acceptance. [Artificial Analysis model results](https://artificialanalysis.ai/providers/openai)

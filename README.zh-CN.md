@@ -17,17 +17,17 @@
 
 ## 默认路由策略
 
-在 Codex 中，没有选择自定义策略时：
+Codex 采用内置策略时默认使用 `efficiency`。三档共用相同的模型池、权限和验收标准。
 
-- **默认目标为 `efficiency`。** 在 `balanced` 和 `efficiency` 下，预期行为已知或容易查证、范围明确的编程与调查，优先选 Terra `high`。宿主支持时，规则明确、容易核对的机械修改可用 Luna `max`。解读给定材料可用 Terra `medium`，梳理相互影响的约束可用 `xhigh`，需要给出一套完整且可检验的推导时再考虑 `max`。
-- **Sol 6.2。** 跨组件问题有多种解释，且能用一次针对性检查区分时，选 `high`。成本敏感的高强度任务优先选 `xhigh`，例如后一步排查依赖前一步的结果。只有预算敏感、且主要按补丁质量验收时才考虑 `max`。若要回答仓库中未明确写出的行为，也可考虑 Sol 6.1 `max`。
-- **Astra 6.2。** 判断范围明确、时限紧，而且有具体理由选 Astra 时，可用 `medium`。判断错误会导致昂贵返工、预算又允许时，直接选 `high`。如果多个这类决策相互依赖、必须一起推演才能验证，选 `xhigh`，这也是子代理上限。[查看所有模型与档位的选择条件](skills/codex-subagent-routing/references/profiles.md#personal-effort-choices)
+- **执行已知规则。** 可以完整比对的机械变更选 Luna `max`。有明确预期和有效测试的实现选 Terra `high`。交互条件较多时选 Terra `xhigh`，完整推导已知不变量可用 `max`。
+- **需要判断。** 能用一次便宜的检查定位问题、修错只影响局部时，节省档选 Terra `high`，平衡档选 Astra 6.3 `medium`，质量档选 Astra 6.3 `high`。错误会在验证前扩散时，三档直接选 Astra `high`。只有多个高代价决策必须一起推演才能验证时才用 `xhigh`。
+- **特殊情况。** 解释隐含的仓库行为可考虑 Sol 6.1 `max`。当上限或宿主排除 Astra，或有任务表现、计费优势的依据时，再比较 Sol 6.2。[三档任务选择表](skills/codex-subagent-routing/references/profiles.md#personal-effort-choices)
 - **主代理保持不变，包括 Ultra。** 子代理遵守直接父代理的模型上限，不使用 Ultra。
 - **精简版与全量版使用相同的路由策略。** 全量版增加评估和自定义资源，不改变默认行为。
 
 具体规则见[目标档位](#选择目标)和[允许的模型与推理档位](#内置模型策略)。显式选择的自定义策略会替换这些默认值；Claude Code 需要另行明确配置模型池。
 
-这些偏好参考了[2026-11-19 核查的 Sol 与 Astra 资料](skills/codex-subagent-routing/references/benchmark-evidence.md#astra-and-sol-evidence-checked-2026-11-19)；本地效果仍未验证。Terra 是此策略中 Luna 的上位替代。编程默认 `high` 是用户选择的偏好；官方建议从 `medium` 开始。[2026-10-27 核查的资料](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27) 尚不能证明本地质量、延迟或成本改善。
+[2026-12-12 的 Codex 评测和额度说明](skills/codex-subagent-routing/references/benchmark-evidence.md#astra-and-sol-evidence-checked-2026-12-12)与[Terra 资料](skills/codex-subagent-routing/references/benchmark-evidence.md#terra-evidence-checked-2026-10-27)仅作为选择依据。适用套餐在标准速度下的额度优势不能用于推算额外购买的 credits 或 API 支出。实际验收率、耗时和节省幅度仍需本地任务验证。
 
 ## 项目包含什么
 
@@ -92,7 +92,7 @@ Codex 和 Claude Code 使用同一技能包，但应选择各自已确认的技�
 
 安装器默认只预览，不写入文件。核对目标路径、模式、文件清单和指纹后，在原请求已授权该确切路径和模式时使用该指纹应用。安装器只创建不存在的目标目录。命令、收据和升级方法见 [Agent 安装指南](README_Agents.md)。安装不会激活角色或策略、修改指令或权限，也不证明运行时已加载；路由前请确认宿主支持。
 
-根据 2026-10-27 核查的[官方模型文档](https://learn.chatgpt.com/docs/models)，GPT-6.1 Terra 需要 Codex CLI **0.159.0 或以上**；这不保证完整兼容。参见[宿主覆盖范围](README_Agents.md#check-host-compatibility)。
+使用 ChatGPT 登录 Codex CLI 时，GPT-6.3 Astra 需要 **0.177.1 或以上**。参见[宿主兼容性和来源](README_Agents.md#check-host-compatibility)。
 
 ### 2. 按需显式调用
 
@@ -114,11 +114,13 @@ $codex-subagent-routing balanced 按验收标准审查这次改动。
 
 ## 选择目标
 
-| 目标 | 优先考虑 |
-| --- | --- |
-| `quality` 高质量 | 在预算与延迟限制内，优先考虑首次交付可靠性和相关质量。 |
-| `balanced` 平衡 | 综合考虑质量、延迟和总完成成本。 |
-| `efficiency` 节省 **（默认）** | 在相同必要验收标准下，优先降低总完成成本。 |
+| 目标 | 选择依据 | 需连续排查、每一步都能局部验证时 |
+| --- | --- | --- |
+| `quality` 质量 | 优先提高首次交付可靠性，较早用 `high` 处理不确定判断 | Astra `high` |
+| `balanced` 平衡 | 兼顾可靠性、验收耗时和成本，一次判断可用 `medium` | Astra `high` |
+| `efficiency` 节省（内置默认） | 优先降低含检查和返工的总成本 | Astra `medium` |
+
+在 `efficiency` 下，如果交付前用一次便宜的检查就能发现问题、由当前执行者修好，优先选成本较低的路线。验收标准相同时，如果升档有望避免下游返工，或让被卡住的任务提前开工，而且收益值得额外开销，就在预算内升档。[何时值得升档](skills/codex-subagent-routing/references/profiles.md#when-efficiency-justifies-a-more-expensive-route)
 
 目标只对本次调用生效，不改变权限、验收标准、所选模型池或直接父代理的上限。个人配置的偏好见[默认路由策略](#默认路由策略)。
 
@@ -136,13 +138,17 @@ Claude Code 需要显式配置供应商模型池，不应根据别名推断模�
 | --- | --- |
 | Luna（`gpt-6-luna`） | `max` |
 | Terra（`gpt-6.1-terra`） | `medium`、`high`、`xhigh`、`max` |
-| Sol（`gpt-6.2-sol`） | `high`、`xhigh`、`max` |
-| Astra（`gpt-6.2-astra`） | `medium`、`high`、`xhigh` |
+| Sol（`gpt-6.2-sol`） | `high`、`xhigh` |
+| Astra（`gpt-6.3-astra`） | `medium`、`high`、`xhigh` |
 | 旧版 Sol（`gpt-6.1-sol`），保留用于仓库问答 | `max` |
+| MiniMax M4（`ccs-minimax/MiniMax-M4`），可选 | `max` |
+| GLM 5.4（`ccs-zhipu/glm-5.4`），可选 | `max` |
 
-**父代理上限：** Luna 只能派发 Luna；Terra 可派发 Luna 或 Terra；Sol 6.2 可派发 Luna、Terra、旧版 Sol 或 Sol 6.2；Astra 6.2 可派发模型池中的任意子代理。旧版 Sol 6.1 和 Astra 6 调用者只能派发 Luna、Terra 或旧版 Sol。每一层嵌套派发都受直接父代理的上限约束。这是策略上限，不是通用性能排名。
+**每层都看直接父代理。** Luna 只能派 Luna，Terra 可派 Luna 和 Terra。旧版 Sol 6.1 和 Astra 6 可再派旧版 Sol。Sol 6.2 和 Astra 6.2 可派上述三者及 Sol 6.2。只有 Astra 6.3 可以派发全部五种 GPT 和两种可选外部模型。两种外部模型都不能继续派发。
 
-子代理不使用 `ultra`。此策略不改变主代理的模型或推理强度。内置调用者是 `gpt-6-luna`、`gpt-6.1-terra`、`gpt-6.1-sol`、`gpt-6.2-sol`、`gpt-6.2-astra` 和 `gpt-6-astra`；其他主代理模型需要自定义策略，否则任务留在调用方。
+使用 [CC Switch 聚合](skills/codex-subagent-routing/references/profiles.md#optional-cc-switch-workers)前，需确认用户已明确启用相应供应商，且允许将任务数据交给该供应商。范围明确的补丁和终端排障可考虑 M4，约束检查和反例推导可考虑 GLM。外部模型不可用时，先核对未完成的操作，再按原目标和验收要求[重选允许的 GPT 路线](skills/codex-subagent-routing/references/profiles.md#external-model-fallback)，不自动切到另一家外部供应商。
+
+`gpt-6-astra` 和 `gpt-6.2-astra` 仅保留为父代理。子代理不使用 `ultra` 或 `persistent`。主代理的模型和档位保持不变。无法核实调用者，或所选策略未列出该调用者时，任务由调用者处理。
 
 **Claude Code：** 项目提供宿主指引与角色模板，但未内置可直接派发的供应商模型池。请先[配置匹配的策略](skills/codex-subagent-routing/references/profiles.md#configure-another-model-pool)，不要从别名推断供应商映射。
 
