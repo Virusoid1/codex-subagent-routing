@@ -1,0 +1,1 @@
+"""Static, synthetic offline comparisons."""

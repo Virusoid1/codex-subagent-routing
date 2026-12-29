@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Routing evaluation · Synthetic replay</title>
+<style>
+:root{--ink:#152e32;--muted:#51696b;--accent:#096157;--line:#d6dfdc;--green:#d1eee2;--amber:#fbe9c3;--red:#f8d9d3;--blue:#dce6fc}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f3;color:var(--ink);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#10383a;color:white}
+.wrap{width:min(1160px,92%);margin:auto}
+.top,nav,.row,.key,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top,.row{justify-content:space-between}
+.top{padding:20px 0}
+.brand{font-weight:650;letter-spacing:-.3px;display:flex;align-items:center;gap:10px}
+.tag,small,.label{font:600 12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.07em;text-transform:uppercase}
+.tag{background:#e1f9af;color:#163e37;border-radius:5px;padding:6px 10px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,3vw,42px);letter-spacing:-1.4px;margin:6px 0}
+header p{color:#c6deda;padding-bottom:23px}
+nav{gap:22px;overflow:auto;flex-wrap:nowrap}
+button{color:inherit;border:none;background:none;font:inherit;cursor:pointer}
+nav button{white-space:nowrap;color:#cbe2df;padding:12px 1px;font-weight:550;border-bottom:3px solid transparent}
+nav button[aria-pressed=true]{color:white;border-color:#bbf783}
+button:focus-visible,select:focus-visible{outline:3px solid #d59019;outline-offset:2px}
+main{padding:24px 0 52px}
+h2{font-size:22px;letter-spacing:-.5px}
+h3{font-size:17px;margin-bottom:8px}
+p,.sub{color:var(--muted)}p{margin-top:5px}small,.label{color:var(--accent)}
+.grid,.split{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:18px}
+.split{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:12px;padding:22px;min-width:0}
+.big{font-size:30px;font-weight:650;letter-spacing:-1px;display:block;margin:6px 0}
+.card+.note,.note{margin-top:16px}
+.note{background:#e6edea;padding:14px 18px;border-radius:9px}
+.note button{font-weight:650;color:var(--accent);text-decoration:underline}
+.scroll{overflow:auto;padding:3px}
+table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:14px}
+td,th{padding:13px 9px;border-bottom:1px solid #e6ebe8}
+th{font-weight:550;color:var(--muted);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+th[scope=row]{color:var(--ink);font-weight:650;font-size:14px}
+tr:last-child td,tr:last-child th{border-bottom:none}
+tr.focus{background:#eef6ee}
+select{padding:9px;border:1px solid #a6bdb4;background:white;color:var(--ink);border-radius:6px;font:inherit}
+.meter,.stack{display:flex;overflow:hidden;border-radius:5px;background:#ecf0ee;height:10px;min-width:70px;margin:5px 0}
+.meter i{background:#219482;border-radius:5px}.stack{height:24px}
+.key,.legend{margin:15px 0;font-size:13px;color:var(--muted)}
+.legend span,.cell{display:inline-block;padding:5px 9px;border-radius:5px}
+.cell{min-width:86px;width:100%;font-weight:600}
+.cell[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+.matrix td,.matrix th{padding:6px}
+.pass{background:var(--green);color:#145346}.repair{background:var(--amber);color:#744508}
+.rescue{background:var(--blue);color:#25487c}.fail{background:var(--red);color:#872516}
+.open{background:#edf1ee;color:#4c6361}.warn{background:#fff0d3;padding:14px;border-radius:8px;margin-bottom:16px}
+#detail{overflow-wrap:anywhere}
+.hist{display:flex;gap:9px;align-items:end;height:170px;padding-top:16px;margin:18px 0}
+.bar{flex:1;text-align:center;color:var(--muted);font:13px system-ui}
+.bar i{display:block;background:#b5d3cc;min-height:3px;border-radius:4px 4px 0 0;margin:4px auto}
+.bar.chosen i{background:#0b786b}.bar.chosen{font-weight:750;color:#09524b}
+.swatch{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px}
+.chart{width:100%;display:block;max-height:340px}
+footer{border-top:1px solid var(--line);padding:17px 0;color:var(--muted);font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:850px){.split{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}.card{padding:16px}.top{padding-bottom:10px}.wrap{width:94%}}
+@media(max-width:480px){.grid,.split{gap:9px}.grid .card{padding:11px}.big{font-size:25px}.label,small,.tag{font-size:10px}nav{gap:16px}.cell{min-width:65px;font-size:12px;padding:6px 3px}.matrix th,.matrix td{padding:5px 3px}.matrix th[scope=row]{font-size:12px}.sub{font-size:12px}body{font-size:14px}.card{padding:12px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="top"><span class="brand"><svg width="32" height="28" viewBox="0 0 32 28" aria-hidden="true"><path d="M4 14H12Q16 14 18 9L21 5H28M12 14Q16 14 18 19L21 23H28" fill="none" stroke="#bff789" stroke-width="2.5"/><g fill="#bff789"><circle cx="4" cy="14" r="4"/><circle cx="27" cy="5" r="4"/><circle cx="27" cy="23" r="4"/></g></svg>Routing Evaluation <span style="color:#9ac1bd">/ v0.3.2</span></span><span class="tag">Synthetic demo · offline</span></div>
+<h1>What did each route deliver?</h1>
+<p>12 problems · 3 routes · Scripted results and fictional cost units. No models were run.</p>
+<nav aria-label="Report views"></nav></div></header>
+<main class="wrap"><div id="warning" class="warn" role="alert" hidden></div>
+<div id="content"><p role="alert">Report data could not be read. Check the embedded summary.</p></div>
+<footer>Synthetic fixture · T = Terra high · M = Astra medium · H = Astra high · Quality shares Fixed H in this matrix.</footer></main>
+<script type="application/json" id="data"><!--EMBED--></script>
+<script>
+"use strict";
+const get=id=>document.getElementById(id), content=get("content");
+function el(tag,parent,text,cls){
+  const item=document.createElement(tag);
+  if(text!==undefined)item.textContent=text;
+  if(cls)item.className=cls;
+  parent.append(item);return item;
+}
+function button(parent,label,action,cls){
+  const b=el("button",parent,label,cls);b.type="button";b.onclick=action;return b;
+}
+const num=n=>n==null?"Unknown":n.toLocaleString("en-US",{maximumFractionDigits:2});
+const sec=n=>n==null?"Unknown":num(n/1000)+"s";
+const card=(parent,title)=>{const c=el("section",parent,undefined,"card");el("h3",c,title);return c};
+function table(parent,headers,rows,cls){
+  const t=el("table",el("div",parent,undefined,"scroll"),undefined,cls);
+  const head=el("tr",el("thead",t));
+  headers.forEach(k=>el("th",head,k).scope="col");
+  const body=el("tbody",t);
+  for(const row of rows){
+    const tr=el("tr",body);
+    row.forEach((v,i)=>{
+      const cell=el(i?"td":"th",tr);
+      if(!i)cell.scope="row";
+      if(typeof v==="function")v(cell);else cell.textContent=v;
+    });
+  }
+  return t;
+}
+function app(data){
+  if(data.record_kind!=="synthetic-template"||data.rows.length!==36||!data.policies.Balanced)throw Error();
+  const policies=data.policies,names=["Fixed T","Fixed M","Fixed H","Efficiency","Balanced"];
+  const problems=Object.keys(data.families).sort();
+  const rows=Object.fromEntries(data.rows.map(r=>[r.id,r]));
+  let choice="Balanced",current="B02-T";
+  const titles=["Overview","Quality & cost","Task matrix","Cost ledger","Rule review"];
+  const tabs=titles.map((t,i)=>button(document.querySelector("nav"),t,()=>show(i)));
+  const views=[overview,frontier,matrix,ledger,review];
+  function show(i){
+    tabs.forEach((t,j)=>t.setAttribute("aria-pressed",String(i===j)));
+    content.replaceChildren();
+    try{views[i]()}catch(error){unreadable()}
+  }
+  const gaps=data.reconciliation;
+  if(gaps.unresolved.count||data.summary.cost==null){
+    get("warning").hidden=false;
+    get("warning").textContent="Incomplete costs · "+gaps.unresolved.count+" disputed response(s): "+gaps.unresolved_ids.join(", ")+". Affected totals are withheld.";
+  }
+  function selector(parent,options,refresh){
+    const select=el("select",parent);
+    select.setAttribute("aria-label","Policy");
+    options.forEach(x=>el("option",select,x).value=x);select.value=choice;
+    select.onchange=()=>{choice=select.value;refresh();get("content").querySelector("select").focus()};
+  }
+  function overview(){
+    const top=el("div",content,undefined,"row");el("h2",top,"Policy snapshot");
+    selector(top,names,()=>show(0));
+    const p=policies[choice],grid=el("div",content,undefined,"grid");grid.style.marginTop="17px";
+    for(const [title,value,hint] of [["Final acceptance",p.accepted+" / "+p.decided,"After required corrections"],
+      ["First delivery",p.first_pass+" / "+p.first_decided,"Without repair or takeover"],
+      ["Cost per success",num(p.cost_per_success),p.complete_costs+" of 12 complete totals"],
+      ["Time to acceptance",sec(p.median_accepted_ms),"Median across successes"]]){
+      const c=el("div",grid,undefined,"card");el("span",c,title,"label");el("span",c,value,"big");el("span",c,hint,"sub");
+    }
+    const c=card(content,"Same problems, different assignments");
+    const t=table(c,["Policy","A / B","First pass","Final pass","Total units","Units / pass","Parent repair","Median time"],names.map(n=>{
+      const r=policies[n];return [n,r.pattern.split("").join(" / "),r.first_pass+" / "+r.first_decided,
+       td=>{el("span",td,r.accepted+" / "+r.decided);el("i",el("div",td,undefined,"meter")).style.width=100*r.final_rate+"%"},
+       num(r.cost),num(r.cost_per_success),num(r.parent_rework),sec(r.median_accepted_ms)];
+    }));
+    t.tBodies[0].rows[names.indexOf(choice)].className="focus";
+    el("p",c,"A = local diagnosis. B = dependent observations. Totals include failed work.");
+    const note=el("div",content,undefined,"note");
+    el("strong",note,"Trace a result   ");
+    button(note,"Inspect B02 on T",()=>{current="B02-T";show(2)});
+    el("span",note," to see how parent intervention affects a low initial charge.");
+  }
+  function frontier(){
+    if(!data.controls[choice])choice="Balanced";
+    const split=el("div",content,undefined,"split");
+    const c=card(split,"Acceptance versus cost");
+    el("p",c,"Vertical axis shows successes out of 12. Horizontal axis shows units per success.");
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 510 306");svg.setAttribute("class","chart");svg.setAttribute("aria-label","Priced policies only");svg.setAttribute("role","img");c.append(svg);
+    function draw(tag,attrs,text){
+      const s=document.createElementNS(svg.namespaceURI,tag);
+      for(const k in attrs)s.setAttribute(k,attrs[k]);if(text!=null)s.textContent=text;svg.append(s);
+    }
+    const priced=names.filter(n=>policies[n].cost_per_success!=null);
+    const high=Math.ceil(Math.max(1,...priced.map(n=>policies[n].cost_per_success))/5)*5;
+    const low=Math.min(8,...priced.map(n=>policies[n].accepted))-1;
+    const y=k=>34+218*(12-k)/(12-low);
+    for(let k=low;k<=12;k++){
+      draw("line",{x1:38,x2:482,y1:y(k),y2:y(k),stroke:"#d6dfdc"});
+      draw("text",{x:8,y:y(k)+5,fill:"#51696b"},k);
+    }
+    for(let i=0;i<=4;i++)draw("text",{x:35+i*110,y:280,fill:"#51696b"},num(high*i/4));
+    priced.forEach(n=>{
+      const p=policies[n],x=38+440*p.cost_per_success/high,cy=y(p.accepted);
+      draw("circle",{cx:x,cy,r:7,fill:n===choice?"#c45825":"#096157"});
+      draw("text",{x:x-14,y:cy+5,"text-anchor":"end",fill:"#153c3c","font-size":15,"paint-order":"stroke",stroke:"white","stroke-width":5,"stroke-linejoin":"round","data-policy":n},n);
+    });
+    const d=card(split,"Same counts, shuffled tasks");
+    selector(d,["Efficiency","Balanced"],()=>show(1));
+    const r=data.controls[choice],hist=el("div",d,undefined,"hist"),best=Math.max(...Object.values(r.passes));
+    for(const [x,n] of Object.entries(r.passes)){
+      const bar=el("div",hist,undefined,"bar"+(+x===policies[choice].accepted?" chosen":""));
+      el("span",bar,num(n));el("i",bar).style.height=106*n/best+"px";el("span",bar,x);
+    }
+    el("p",d,"Final passes across 924 allocations. Dark bar marks the selected policy.");
+    el("p",d,r.better+" better · "+r.tied+" tied · "+r.worse+" worse");
+    el("p",d,"Equal-quality totals · "+(r.cost_range?r.cost_range.map(num).join(" to ")+" units":"Unknown"));
+    el("p",d,"Median closure time · "+(r.median_closure_ms_range?r.median_closure_ms_range.map(sec).join(" to "):"Unknown"));
+    el("p",content,"These are all ways to assign six tasks to each route. The distribution describes 12 scripted problems. It does not measure uncertainty across new tasks.");
+  }
+  function matrix(){
+    const split=el("div",content,undefined,"split"),left=card(split,"Outcomes by problem");
+    const legend=el("div",left,undefined,"legend");
+    for(const [cls,name] of Object.entries({pass:"First pass",repair:"Repair",rescue:"Parent",fail:"Failed",open:"Unknown or interrupted"}))el("span",legend,name,cls);
+    const detail=card(split,"Execution");detail.id="detail";detail.setAttribute("aria-live","polite");
+    function inspect(id){
+      current=id;const r=rows[id];detail.replaceChildren();
+      left.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.id===id)));
+      el("small",detail,id+" · "+data.families[r.problem]);el("h2",detail,r.final==="accepted"?"Accepted":r.final==="rejected"?"Rejected":r.final);
+      el("p",detail,"First delivery "+(r.first==null?"unknown":r.first?"passed":"failed")+" · "+r.attempt_count+" attempt(s) · "+sec(r.elapsed_ms));
+      if(r.operational_failure)el("p",detail,"Operational interruption recorded","warn");
+      if(r.parent_first===true && r.first_grade===false)el("p",detail,"The parent accepted a patch that failed independent checks.","warn");
+      el("p",detail,r.first_refs.join(", ")+" → "+r.final_refs.join(", "));
+      table(detail,["Activity","Response","Units"],r.charges.map(c=>[c.activity,c.response_id,num(c.estimate)]));
+      el("h3",detail,"Total · "+num(r.cost));
+      el("p",detail,"Attribution "+r.attribution+" · Pricing "+r.pricing);
+      if(r.issues.length)el("p",detail,r.issues.join(", "),"warn");
+    }
+    table(left,["Problem","T","M","H"],problems.map(k=>[k,...[..."TMH"].map(route=>td=>{
+      const id=k+"-"+route,r=rows[id],cls=r.operational_failure?"open":r.final==="rejected"?"fail":r.final!=="accepted"||r.first==null?"open":r.first?"pass":r.parent_rewrite?"rescue":"repair";
+      const b=button(td,({pass:"Pass",fail:"Fail",open:r.operational_failure?"Outage":"Unknown",repair:"Repair",rescue:"Parent"})[cls]+(r.cost==null?" *":""),()=>inspect(id),"cell "+cls);
+      b.dataset.id=id;b.setAttribute("aria-label",id+" "+b.textContent);
+    })]),"matrix");
+    inspect(current);
+  }
+  function ledger(){
+    const c=card(content,"Where the units went");
+    const colors={assignment:"#b8c8bc",initial:"#14746e",review:"#5678b2",repair:"#dfaa3c",correction:"#c35c3e"};
+    const legend=el("div",c,undefined,"key");
+    for(const [name,col] of Object.entries(colors)){
+      const item=el("span",legend);el("i",item,undefined,"swatch").style.background=col;el("span",item,name);
+    }
+    const cap=Math.max(...names.map(n=>policies[n].cost||0),1);
+    table(c,["Policy","Cost mix",...Object.keys(colors),"Total"],names.map(n=>{
+      const p=policies[n];
+      return [n,td=>{
+        if(p.cost==null){td.textContent="Incomplete";return}
+        const stack=el("div",td,undefined,"stack");stack.style.minWidth="175px";
+        for(const [key,col] of Object.entries(colors)){
+          const bar=el("i",stack);bar.style.width=p.activity[key]*100/cap+"%";bar.style.background=col;
+        }
+      },...Object.keys(colors).map(k=>p.cost==null?"—":num(p.activity[k])),num(p.cost)];
+    }));
+    el("p",c,"Entire matrix · "+gaps.source.count+" distinct responses = "+gaps.assigned.count+" assigned + "+gaps.unrelated.count+" unrelated + "+gaps.unresolved.count+" unresolved.");
+    el("p",c,"Price basis · "+data.pricing_basis_ref+". Assignment through closure includes review and required repair. No optional work or account billing is modeled.");
+    el("p",c,"Known units · "+num(gaps.assigned.known)+" assigned, "+num(gaps.unrelated.count?gaps.unrelated.known:0)+" unrelated, "+num(gaps.unresolved.count?gaps.unresolved.known:0)+" unresolved.");
+    el("p",c,"Each policy reuses one result per task. Adding policy totals would double-count responses.");
+  }
+  function review(){
+    const c=card(content,"When did higher effort help?");
+    const comparison=data.comparisons["Fixed M to Fixed H"];
+    el("p",c,"Astra medium → high. Compare both directions before drawing conclusions.");
+    table(c,["Group","Both pass","Gained","Lost","Both fail","Median Δ cost"],["A","B","all"].map(k=>{
+      const v=comparison[k];return[k,v.final.both,v.final.gained,v.final.lost,v.final.neither,num(v.median_cost_delta)];
+    }));
+    const note=el("div",c,undefined,"note");
+    for(const [k,status] of Object.entries(comparison.all.changes)){
+      const line=el("div",note);button(line,k+" · "+data.families[k],()=>{current=k+"-H";show(2)});
+      el("span",line,status==="accepted"?" gained a success on H":" lost a success on H");
+    }
+    el("p",c,"Exact paired test · p = "+num(comparison.all.final.exact_p)+". A tie or a large p-value does not establish equivalence.");
+    const misses=data.rows.filter(r=>r.parent_first===true&&r.first_grade===false);
+    const panel=el("div",c,undefined,"note");
+    el("strong",panel,"Parent accepted, grader rejected   ");
+    for(const r of misses)button(panel,r.id,()=>{current=r.id;show(2)});
+    el("p",c,"The six extra checks detect additional scripted defects. Their effect on worker outcomes remains unmeasured.");
+    el("p",c,"Decision · Keep the policy unchanged. These scripted counterexamples illustrate how to review a rule. Any candidate requires measured task outcomes, comparable costs and independent confirmation.");
+  }
+  show(0);
+}
+function unreadable(){content.replaceChildren();el("p",content,"Report data could not be read. Check the embedded summary.","warn").setAttribute("role","alert")}
+try{app(JSON.parse(get("data").textContent))}
+catch(error){unreadable()}
+</script>
+</body></html>

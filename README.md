@@ -154,6 +154,14 @@ The [Codex personal profile](skills/codex-subagent-routing/profiles/codex-person
 
 ## Evaluate routing
 
+Try the [offline demo](eval/docs/routing-evaluation-v1/offline.md#three-minute-walkthrough) from the repository root with Python 3.10+. It uses 12 scripted tasks to show how a failed first attempt, a parent correction or a disputed charge affects the comparison. No account or private logs are needed.
+
+```sh
+python -B eval/routing_eval.py demo
+```
+
+Open `report.html` in the directory printed by the command. Add `--incomplete` to see which costs become unknown. The demo uses fictional costs and ships only in the source checkout.
+
 The optional [local collector](eval/README.md) reads Codex usage metadata and produces summaries and offline charts; it does not assess task outcomes. The full install places its standalone files under `scripts/evaluation/`; it needs Python 3.10+, makes no network or model calls, and does not read Claude Code logs.
 
 Usage is only part of the evidence. Compare similar tasks using acceptance results, failed attempts, parent rework, latency and full completion cost. **Model-call shares are observations, not optimization targets.** No paid model trials or measured local savings are claimed here.

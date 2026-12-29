@@ -1,0 +1,896 @@
+{
+  "blocks": [
+    "A02",
+    "B01",
+    "A01",
+    "B02",
+    "A03",
+    "B06",
+    "A06",
+    "B04",
+    "A04",
+    "B05",
+    "A05",
+    "B03"
+  ],
+  "cells": [
+    [
+      "A02",
+      "H"
+    ],
+    [
+      "A02",
+      "T"
+    ],
+    [
+      "A02",
+      "M"
+    ],
+    [
+      "B01",
+      "M"
+    ],
+    [
+      "B01",
+      "T"
+    ],
+    [
+      "B01",
+      "H"
+    ],
+    [
+      "A01",
+      "T"
+    ],
+    [
+      "A01",
+      "H"
+    ],
+    [
+      "A01",
+      "M"
+    ],
+    [
+      "B02",
+      "H"
+    ],
+    [
+      "B02",
+      "M"
+    ],
+    [
+      "B02",
+      "T"
+    ],
+    [
+      "A03",
+      "M"
+    ],
+    [
+      "A03",
+      "H"
+    ],
+    [
+      "A03",
+      "T"
+    ],
+    [
+      "B06",
+      "H"
+    ],
+    [
+      "B06",
+      "T"
+    ],
+    [
+      "B06",
+      "M"
+    ],
+    [
+      "A06",
+      "T"
+    ],
+    [
+      "A06",
+      "M"
+    ],
+    [
+      "A06",
+      "H"
+    ],
+    [
+      "B04",
+      "M"
+    ],
+    [
+      "B04",
+      "H"
+    ],
+    [
+      "B04",
+      "T"
+    ],
+    [
+      "A04",
+      "M"
+    ],
+    [
+      "A04",
+      "T"
+    ],
+    [
+      "A04",
+      "H"
+    ],
+    [
+      "B05",
+      "T"
+    ],
+    [
+      "B05",
+      "M"
+    ],
+    [
+      "B05",
+      "H"
+    ],
+    [
+      "A05",
+      "H"
+    ],
+    [
+      "A05",
+      "M"
+    ],
+    [
+      "A05",
+      "T"
+    ],
+    [
+      "B03",
+      "T"
+    ],
+    [
+      "B03",
+      "H"
+    ],
+    [
+      "B03",
+      "M"
+    ]
+  ],
+  "custodian": "local maintainer",
+  "holdout_status": "families reserved, no cases exposed",
+  "holdouts": {
+    "HA01": "delimiter-reader",
+    "HA02": "path-display",
+    "HA03": "duration-label",
+    "HB01": "inventory-merge",
+    "HB02": "reservation-state",
+    "HB03": "package-resolution"
+  },
+  "license": "MIT",
+  "order": {
+    "A01": "THM",
+    "A02": "HTM",
+    "A03": "MHT",
+    "A04": "MTH",
+    "A05": "HMT",
+    "A06": "TMH",
+    "B01": "MTH",
+    "B02": "HMT",
+    "B03": "THM",
+    "B04": "MHT",
+    "B05": "TMH",
+    "B06": "HTM"
+  },
+  "pilot": [
+    "A02",
+    "B01",
+    "A01",
+    "B02"
+  ],
+  "protocol": "d801657f1b0d27fa3f63a28a7971b2704e6df4635441fe3991910ca39c08b2b6",
+  "replacement_log": [
+    {
+      "previous": "chart",
+      "reason": "Nearby error handler exposes a fixed contract. Retain only the chart environment.",
+      "selected": "chart-aggregation",
+      "slot": "A04",
+      "source": "seeded repository defect"
+    },
+    {
+      "previous": "price-depth",
+      "reason": "Controlled error already present. Wording and collector source leakage.",
+      "selected": "search-highlight",
+      "slot": "A02",
+      "source": "authored substitute for unavailable private material"
+    },
+    {
+      "previous": "failure-cause",
+      "reason": "Formatter and missing literal turn this into a known contract.",
+      "selected": "terminal-style",
+      "slot": "A03",
+      "source": "authored substitute for unavailable private material"
+    },
+    {
+      "previous": "subtotal",
+      "reason": "Overlaps the retained collector and its pricing workflow.",
+      "selected": "support-dashboard",
+      "slot": "A05",
+      "source": "independently authored"
+    },
+    {
+      "previous": "foreign",
+      "reason": "Coverage rules duplicate the retained window workflow.",
+      "selected": "incremental-site",
+      "slot": "A06",
+      "source": "independently authored"
+    },
+    {
+      "previous": "birth",
+      "reason": "Same collector context and metadata dependencies.",
+      "selected": "telemetry-attribution",
+      "slot": "B01",
+      "source": "authored substitute for unavailable private material"
+    },
+    {
+      "previous": "late-context",
+      "reason": "Same collector context. Keep conflict evidence in regression tests.",
+      "selected": "feed-continuation",
+      "slot": "B02",
+      "source": "authored substitute for unavailable private material"
+    },
+    {
+      "previous": "inherited",
+      "reason": "Same collector context and ownership boundaries.",
+      "selected": "mounted-pages",
+      "slot": "B03",
+      "source": "independently authored"
+    },
+    {
+      "previous": "duplicate",
+      "reason": "An unreachable comparison and explanatory comment give a local answer.",
+      "selected": "test-dispatch",
+      "slot": "B04",
+      "source": "independently authored"
+    }
+  ],
+  "seed": 1222,
+  "solo": [
+    "A02",
+    "A04",
+    "A06",
+    "B01",
+    "B03",
+    "B05"
+  ],
+  "source_revision": "be5db18c5e502201549bbe5113da87303646a3ba",
+  "tasks": {
+    "A01": {
+      "allowed": [
+        "usage_data.py"
+      ],
+      "brief": "cc25bf671e73e9f2aa93867ed4824d9e7b1236db8cce104f004c04c27c29e20d",
+      "checks": {
+        "extra": 1,
+        "hidden": 6,
+        "public": 2
+      },
+      "enhanced": "c8642c1340de3a5b095c77e647b1857ab13c893ff2745eaa4234bdf2a9d7538e",
+      "environment": "reporting-cli",
+      "family": "window",
+      "grader": "4464d653cf1c605712901fca0b20ee32a9a6f38eee7a2ccc53e1b8e501994294",
+      "grading_tree": "7dff5ce5593c52d89e5aa35533e552a6d483f5d5920f10b0fc87c3f50bbbcd19",
+      "input_files": {
+        "basic.json": "f062eff8e28d4c81312e6227254559f88b68c3f0bc6d27c3cd49bf7b72cb5ab3",
+        "check.py": "223b4a122dfd466fc70ffa90fdfecd9b0e1e0b32af7059f07a25041ea594651e",
+        "index_snapshot.py": "58ffc76712294c7dcf2f1b52936acaadc0aa8ce3438f4061fbd728086d73cda0",
+        "probes.py": "dd1554e57b70d8bae714252b121f9ab555c0788318ffcbc7dd28eb4786176486",
+        "subagent_usage.py": "96df47a6854aff0a174b3a813400c61c30a5a6c289610e9c5ba7e196496b2850",
+        "task.md": "cc25bf671e73e9f2aa93867ed4824d9e7b1236db8cce104f004c04c27c29e20d",
+        "usage_data.py": "408adb845e2d13b87d8376b2a47becbb995ef0c7a16b6b62807499499ad4ef8f"
+      },
+      "language": "Python",
+      "origin": "reconstructed from 53e5f61",
+      "snapshots": {
+        "alternative": "f10a3510684756c5ad6b01b3a91e7fdcbf111254ea37021e0c5a51a9e40afac6",
+        "boundary": "a72ad02180a6d0516b32ea487f2f9a99a53844db0ce19cd34dd0fba5ee315971",
+        "initial": "408adb845e2d13b87d8376b2a47becbb995ef0c7a16b6b62807499499ad4ef8f",
+        "reference": "edeb74a5f734a1772aaf70b42b35dfceb47b84f1ae40a2cb23addea152286153",
+        "regression": "1dbee909783e63d6dd670bd00710c49761b91b8a8d81f0abee77f4e946dd8ad6",
+        "wrong1": "628256c7dc5db1dbf7d5810619249aacfb6733082df52e6a4836b3daf43a98c7",
+        "wrong2": "e7605c349725047b1211c2da9c54e254158322e5218a3c2a231d95ca0aeaac71"
+      },
+      "source": "eval/usage_data.py",
+      "split": "A",
+      "trace_modules": [],
+      "visible": "7dff5ce5593c52d89e5aa35533e552a6d483f5d5920f10b0fc87c3f50bbbcd19"
+    },
+    "A02": {
+      "allowed": [
+        "snippets.py"
+      ],
+      "brief": "e491a29eb0cf867939ec316de6d57e0418a92f81095ecc9ef54b76d807cab470",
+      "checks": {
+        "extra": 0,
+        "hidden": 8,
+        "public": 2
+      },
+      "enhanced": null,
+      "environment": "search-index",
+      "family": "search-highlight",
+      "grader": "4860ca5da42725ce9dea5bb685d437d3228229c4b4d78dc2ef7626b261dd932b",
+      "grading_tree": "b8824aabc3c10d9f1fc45272d76c7963f95462b58cc63623a7f52d5576aaa363",
+      "input_files": {
+        "basic.json": "79f32f1d13e4a58c1abf54d3f34292bbadce53b3f13c70372f01172b245d5cf0",
+        "check.py": "4544d7ccd4a948fa68874cfcfedeb6b0a175e773b3ea546a4ea3d6362ba38b86",
+        "search_index.py": "a284fb71a00cf24158a5ce5dcff260a7c6a35c6c683f8c9211679e9cd6b02461",
+        "snippets.py": "5ea836452b9ab0c7068ccee0bf9bd355d315bc059ba7137a4cab3c281feafaad",
+        "task.md": "e491a29eb0cf867939ec316de6d57e0418a92f81095ecc9ef54b76d807cab470"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "ddd6bb271296b85d5896251b31b0d32a58c53ea6cc78c2d1f4a06fd8b0a42ca7",
+        "boundary": "b284c7dfa798c62ac95c678a5e6b125e257ba741ee60928bfe8f109b8074b54c",
+        "initial": "5ea836452b9ab0c7068ccee0bf9bd355d315bc059ba7137a4cab3c281feafaad",
+        "reference": "0bad4afb62b932a48745aa7f9383643cb1c430f6479a4b2f61d7d3604f92084c",
+        "regression": "8bd6f072ca1de4c2f2237a30ac0b5b0badcdfb8f4eb8ca09c12858922a11f5cc",
+        "wrong1": "4ea08e65d319041d523afb759b8aef6f381621affe8e5877f8de087baf7ccbb4",
+        "wrong2": "c3f940ddeaa3f2b824f762163d0b767dc99559880f473fed52962f608c0f82cd"
+      },
+      "source": "snippets.py",
+      "split": "A",
+      "trace_modules": [],
+      "visible": "b8824aabc3c10d9f1fc45272d76c7963f95462b58cc63623a7f52d5576aaa363"
+    },
+    "A03": {
+      "allowed": [
+        "status_row.py"
+      ],
+      "brief": "fd60b51511ff06704bae164721bb04821ddf00634efb8d1eab042b9cd8b6c563",
+      "checks": {
+        "extra": 1,
+        "hidden": 6,
+        "public": 2
+      },
+      "enhanced": "4871f71ac8a525570c0a7519d948ce52a7c2f44796d16366060671753e64137d",
+      "environment": "terminal",
+      "family": "terminal-style",
+      "grader": "b014899737526427a61db8ae8e0d978bd85dbed4c99cfd8d2f242b1f8d8deb2f",
+      "grading_tree": "d55db403cb321fa6708e2250e0a7da391465c4aa5b9508245fc44b3d9dcef71c",
+      "input_files": {
+        "basic.json": "85ca2027f18b3ef85a3714d836f181167e5bbbee37f97be7708710a65b981bcd",
+        "check.py": "353c42328e77c2068d0647cca13fd398a4610edee078dff4bf7377b7f711a6d9",
+        "screen_cells.py": "8eb79e02a837a93184baa55584f9c1efcee347caa20ec52a3c0c2ade45efe7c0",
+        "status_row.py": "0ac6a7745dc53349f5694e4403dbf2cec9e601c5b30e79933b939cfe083d0d0f",
+        "task.md": "fd60b51511ff06704bae164721bb04821ddf00634efb8d1eab042b9cd8b6c563"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "707ed5c7a1c6f3dd76bef0e08a0f3898e40e32d36ee7df50f97ff18b9c196720",
+        "boundary": "e4047f0a43ecd3f39fc20633ef9c5cdc1ad9707d314c6624d22e324d3a524558",
+        "initial": "0ac6a7745dc53349f5694e4403dbf2cec9e601c5b30e79933b939cfe083d0d0f",
+        "reference": "1b6f0f3668872f1e4ffa8fb4982adfc6bf7291be70bbea3b370338b79700cee8",
+        "regression": "e615091a14aec6e1575aec50d7f508fbba82709c063b6532aaa570ffaec931e5",
+        "wrong1": "10b7e1678eb06190e54422a6c18e556f133cc8a1b4315ea774398299682e7956",
+        "wrong2": "5bfd92c3836242deaf7a1c4604d1ffe3b211d49f377c4d133237979c975bf84a"
+      },
+      "source": "status_row.py",
+      "split": "A",
+      "trace_modules": [],
+      "visible": "d55db403cb321fa6708e2250e0a7da391465c4aa5b9508245fc44b3d9dcef71c"
+    },
+    "A04": {
+      "allowed": [
+        "usage-chart.js"
+      ],
+      "brief": "d6f450e670ec8e750f95bc4639641130ac3e08e0f7235d19cf6c0de554830681",
+      "checks": {
+        "extra": 0,
+        "hidden": 7,
+        "public": 2
+      },
+      "enhanced": null,
+      "environment": "node-chart",
+      "family": "chart-aggregation",
+      "grader": "58f3100f7fab2034af164d88d986eee507ff573d38e4e20730b98186086f3b21",
+      "grading_tree": "f38abc0115e1348a3af57c4f8f3e3e30b863f06d6e96c101b4b8b1aa654ecd83",
+      "input_files": {
+        "basic.json": "f10547fbb54e16c7cb2b3ca233dc98421c898673c0b8f11242fa369b4703fa95",
+        "check.py": "51018d1d0b56ff13b5e283794df9a172e3c6395fdcd6201a8fbc2e232666f11f",
+        "probes.py": "11cdd015ff8902b1da10c8544c5edd1842226c50af2d56ea7c316b5749420161",
+        "task.md": "d6f450e670ec8e750f95bc4639641130ac3e08e0f7235d19cf6c0de554830681",
+        "usage-chart.js": "47ca47203268d6b8d16734054a627d12a8c75224b74682369cb9d7b376d7127d"
+      },
+      "language": "JavaScript",
+      "origin": "seeded",
+      "snapshots": {
+        "alternative": "516d3b7690464e9b6bf7d19a8cc9df924f61c465bcdd07f3880ef29eba243041",
+        "boundary": "38ff107e766672934fe92cf5b07acffba23e8931af306e0e7dd915ae9b207cb7",
+        "initial": "47ca47203268d6b8d16734054a627d12a8c75224b74682369cb9d7b376d7127d",
+        "reference": "5a85922bac9e3f4892275364d3d3a24bea1ca1c667d2e2d66b14db365b356892",
+        "regression": "d86a5e8f89ada147d4e4dd6a62820a42611250acd031868e17d7c5c86773cb5e",
+        "wrong1": "5d459a3ac27c27a443cd0269fb84320108b7a91caba360c51c0e45dcc0b5b490",
+        "wrong2": "c3c8cdffc2a9c936c3c725df71e28807502b79771de153b0987f8b375b61b53e"
+      },
+      "source": "eval/assets/usage-chart.js",
+      "split": "A",
+      "trace_modules": [],
+      "visible": "f38abc0115e1348a3af57c4f8f3e3e30b863f06d6e96c101b4b8b1aa654ecd83"
+    },
+    "A05": {
+      "allowed": [
+        "support_board.py"
+      ],
+      "brief": "7dd35f299139d623edaf5efd5e63de54a49799104ca753dca800163bf6c89f0e",
+      "checks": {
+        "extra": 1,
+        "hidden": 5,
+        "public": 2
+      },
+      "enhanced": "8aa4ec0b0e72c61f7bef39a0da83b7dd9aa8d14937bc87c2c252c85b7fe2f2bd",
+      "environment": "sqlite-helpdesk",
+      "family": "support-dashboard",
+      "grader": "a268b13d152c6a1c3f238eb15656169ac179155e3655e6bb886c270bd19f9219",
+      "grading_tree": "5a893168a5d7b7c4b279c13cebac8ecfae9e75af172d8988d761478edb4a6fd3",
+      "input_files": {
+        "basic.json": "2f332beadc243d566fd462e64985a0dafab55a8bddb497d5320aaed543f94938",
+        "check.py": "ed5335c14701a6dc466ed1d8fc0d72882b523c38be7f77a9adfb3396bb8c3921",
+        "helpdesk_store.py": "e704cc3089bbbfdde21ae4ec05f30e0dd344114fe71042b215185408cf76ff71",
+        "support_board.py": "2e6f3aaed30c2fb37a2ae73dd7421b03dbf228cf52c792b4b8348eaac07c6383",
+        "task.md": "7dd35f299139d623edaf5efd5e63de54a49799104ca753dca800163bf6c89f0e"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "4d0a9ec57dd01612ec35e0e12b720ef919aa663574b4f8bdd9c7b7f85a4c9a74",
+        "boundary": "95e63f35837a84c50449efc1c9fb4115f7b645d08816f00b4355f63a33197ad7",
+        "initial": "2e6f3aaed30c2fb37a2ae73dd7421b03dbf228cf52c792b4b8348eaac07c6383",
+        "reference": "133c81afd9cf92becead33dab0907033b438d31df7d3c579b551cd1217eb169e",
+        "regression": "e2f398da65f920cf4aae47754b4c4ee9ec22271ca21a81deefadae64e3fc6711",
+        "wrong1": "6633d78c7b557aef9fc30f77c55d39cfd1b3514e203aa666a38dad62168a5b10",
+        "wrong2": "cc03c2aac860e8cd13cc9bed02095f8bbb9877d7a3cc3442c82aa21bde16517b"
+      },
+      "source": "support_board.py",
+      "split": "A",
+      "trace_modules": [],
+      "visible": "5a893168a5d7b7c4b279c13cebac8ecfae9e75af172d8988d761478edb4a6fd3"
+    },
+    "A06": {
+      "allowed": [
+        "site_build.py"
+      ],
+      "brief": "bf38be7f02db7078cb779a32ff8703548a530fd1c5fb1489ca0ac8db4dabce64",
+      "checks": {
+        "extra": 0,
+        "hidden": 8,
+        "public": 2
+      },
+      "enhanced": null,
+      "environment": "site-builder",
+      "family": "incremental-site",
+      "grader": "b4890acbdb751002cd2a73b9a1ea6dcf312f2da9c2809ee5c46911bbc1e150c6",
+      "grading_tree": "0d0efa9e8558cfd2fc71e769c2b8fec3abf94b3ff28aefe0354c99c38b0f64d4",
+      "input_files": {
+        "basic.json": "c2b31dec4c183eb3cb91cc30ca2113bdd24ccd74e786c53ee3184ef438078735",
+        "check.py": "7a0142a928209d531b7d1c76f1be0154b5adc4740b0eadc7dd2caca845f2a400",
+        "page_layout.py": "3dc14e997a65cc7c6b1bfeed85f86058527e3048e6ce24b4658b814287c8fb5a",
+        "site_build.py": "f4d6a44ed804122c99b0ea2101727e5ec5c52dca598e3524a0d1f6075362e2ad",
+        "task.md": "bf38be7f02db7078cb779a32ff8703548a530fd1c5fb1489ca0ac8db4dabce64"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "294232b62853d1af1572756d140a30a14c3bbf6194e66d0852f21c24bcbc2985",
+        "boundary": "5f25fbda470448952895a02408bb3d78ff4915cec78a89b1afd797a128160149",
+        "initial": "f4d6a44ed804122c99b0ea2101727e5ec5c52dca598e3524a0d1f6075362e2ad",
+        "reference": "9ecfa409910efc0921ea8cd468d710b3b50a3d829e55904f6d3cd8c39d49dfd2",
+        "regression": "efb76742188caea1abeeccb6000e0e97db6baa05020d84166de2a5456ec51afd",
+        "wrong1": "0af99e7a0353cd5c69d3aa7ff42a5ee2428ff466c7a4132d253979d79d640335",
+        "wrong2": "b720871357666617eb67b5dab7e8c482945faccb221848e4ca2449fa0ccd8e6c"
+      },
+      "source": "site_build.py",
+      "split": "A",
+      "trace_modules": [],
+      "visible": "0d0efa9e8558cfd2fc71e769c2b8fec3abf94b3ff28aefe0354c99c38b0f64d4"
+    },
+    "B01": {
+      "allowed": [
+        "telemetry.py"
+      ],
+      "brief": "2dde893a9a98e5684b6f2c54dd82d0adbeb11df56b1e45e78a3aed7a4646910c",
+      "checks": {
+        "extra": 0,
+        "hidden": 5,
+        "public": 2
+      },
+      "enhanced": null,
+      "environment": "sensor-export",
+      "family": "telemetry-attribution",
+      "grader": "5f7afd841e39c5ea9b93a9739e78ef83aed9d880d62ed832b4acbb0e94bbcd2e",
+      "grading_tree": "dac184a3d7f7d3a1fbb80f89612cc2ef0124883f4c5d9ad6318fa3a41fceb1b4",
+      "input_files": {
+        "basic.json": "84dfff88e370ed8278f2b1375e9ea2bd5dd344b660f60635d0492362fc843472",
+        "check.py": "f36f8ed932b1081acaaeb3f3283e172cabee266c4f3b821120300cda77deedc7",
+        "sensor_frames.py": "02c321b78fa692fd6defa5cdb00afeec30fb1e8d5e678233f79a16374e80ecc5",
+        "task.md": "2dde893a9a98e5684b6f2c54dd82d0adbeb11df56b1e45e78a3aed7a4646910c",
+        "telemetry.py": "c1941df161bc7a11cc8dce274d1459c0e2d67a132155a3cc069e07d5a3b4a1d1"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "f9187e49623d22105c82e1ec0c85154946ee0b6a9882ba4c2083c026c21a7782",
+        "boundary": "888e17148d1fc1dfffa0d88e7e4d34460b522cb0b92b6e87c7a9cf56ad972539",
+        "initial": "c1941df161bc7a11cc8dce274d1459c0e2d67a132155a3cc069e07d5a3b4a1d1",
+        "reference": "20381ab55933bc07269c142fb5fb80ecedfea48d334b22ac454bedad7fcc53f4",
+        "regression": "f0d12dd9e0f14d06ae7a5f892f6b14c487773232a6a2bd18390c4507bfe596d1",
+        "wrong1": "49fbe6015357c48d620cf1d405fab54c2cb9c73fa8db398af0f2de934d9e3b52",
+        "wrong2": "11be50186f9e0ecc6c6e95f6af830addf342dc1fc92b8a420fb32672b5894fc3"
+      },
+      "source": "telemetry.py",
+      "split": "B",
+      "trace_modules": [
+        "sensor_frames.py"
+      ],
+      "visible": "851d29215a5b243b442970451e6a08097e9a06d614fa071a1ea3bb97e64e5ebc"
+    },
+    "B02": {
+      "allowed": [
+        "timeline.py"
+      ],
+      "brief": "1177bca99cfe7dceb1dccba4d962170e28462d1ce6434657eaa3eb714a3dc278",
+      "checks": {
+        "extra": 1,
+        "hidden": 5,
+        "public": 2
+      },
+      "enhanced": "0cf05152e8616546c893521cf396474c0833cb5034632833249436bb484c79f6",
+      "environment": "feed-reader",
+      "family": "feed-continuation",
+      "grader": "609ae36d70052078d8b93a66adbaadad3033b3e986bfd77715be540dc5edec18",
+      "grading_tree": "b092426c2f1a91bc21f75b85bdedbea0eb2acb890129c6b53a2047c015b0eadb",
+      "input_files": {
+        "basic.json": "7a06a02c4bb91b2bd2a4fc8da7a00bbdc3e4985fa55a4ca01f2911f22e80502a",
+        "bulletin_pages.py": "b72d24a141b4ad78f3e96034602764b74165fb5671c18c1229489c8e71055033",
+        "check.py": "aa93adb8c3857283e8eb73a67078ebdd9f64dcda239f83e96f42a2e817919d95",
+        "task.md": "1177bca99cfe7dceb1dccba4d962170e28462d1ce6434657eaa3eb714a3dc278",
+        "timeline.py": "e0a6dc2021111405de7f3d3c661abc6df4c088728aa3d0159b0377f516ebe995"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "a745f68559c37e2700ed62bd5db41ef882ddb3e56b6799a2db9849cfcf42a759",
+        "boundary": "2c9d36a64627ad07b81f3bc958b8e51ddb05c7654b73a100a489613901739dfc",
+        "initial": "e0a6dc2021111405de7f3d3c661abc6df4c088728aa3d0159b0377f516ebe995",
+        "reference": "fccc841e7f30e1aa81b4fe9dd58a68be9492f663e009c6ca54756c2e7dbcb0f8",
+        "regression": "5267a8a2a5cdcdca706fac836c0acac913803c284a8afa81636798ddc6badadd",
+        "wrong1": "7d310383d9e11b932c66d97127f5c0780b2acb3d994933b6da7a7d1fe1b0936b",
+        "wrong2": "1f8d9b96647cdd68315e10e0260fc4c33849c20601a5603f428bbddfeba3e2f2"
+      },
+      "source": "timeline.py",
+      "split": "B",
+      "trace_modules": [
+        "bulletin_pages.py"
+      ],
+      "visible": "b092426c2f1a91bc21f75b85bdedbea0eb2acb890129c6b53a2047c015b0eadb"
+    },
+    "B03": {
+      "allowed": [
+        "page_server.py"
+      ],
+      "brief": "28ab2a3e91eefe708f6d065a55a75bf4ada9dfdb50468422121ec60a31a652d3",
+      "checks": {
+        "extra": 0,
+        "hidden": 8,
+        "public": 2
+      },
+      "enhanced": null,
+      "environment": "theme-server",
+      "family": "mounted-pages",
+      "grader": "cc48a556fec6c07582a3c979d51070ab7ef5430aeb779fea4228956a413c284e",
+      "grading_tree": "d8ee125d0cf8a3e06b1edf3e9b3807e54c81099dcd012dfa45c9c3b5341ef7b4",
+      "input_files": {
+        "basic.json": "a579e78232daf75f27adcb38207e473c4c08d7cd566b8c614d614bf8514c9d41",
+        "check.py": "ff84c1142b8d3cb011e8377c22d82672a7579c68ffc964fdca0099870e992eb9",
+        "page_server.py": "93c99016666c81d1de96b9d2dff4e5af6b9083c2ea36a0347a58b1188855959a",
+        "site_map.py": "eb1c113ca3bdca257e41ab79a90a0929aaddca2044cfd2b2fbcc0eb32537baba",
+        "task.md": "28ab2a3e91eefe708f6d065a55a75bf4ada9dfdb50468422121ec60a31a652d3"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "7f9041f504a7326afcfac0be6aea59f679ddbfeacf41d6e3a2dfa3fa007d4fab",
+        "boundary": "1ca08a16fd4dedfe446f887732e78acd351a0b99f57c027ec2b68bcc4116d3f7",
+        "initial": "93c99016666c81d1de96b9d2dff4e5af6b9083c2ea36a0347a58b1188855959a",
+        "reference": "c55a279ff9df4c32c9c24ef99ea95c8f5b80476759d8049713b881f4d71ca43b",
+        "regression": "4cfcecf259045e224ef63aa4d7606e97ab813922f65041fb3f573711b56e94fe",
+        "wrong1": "a3cb6d0dec3e9506ce498621cbe6847fc61b59e944a485c5c0c7ac5f49fa3095",
+        "wrong2": "737fddfb5e3de0b0332abb4f38a58ac728e46f72fe5b9020efedd6f6f9fc287b"
+      },
+      "source": "page_server.py",
+      "split": "B",
+      "trace_modules": [
+        "site_map.py"
+      ],
+      "visible": "d8ee125d0cf8a3e06b1edf3e9b3807e54c81099dcd012dfa45c9c3b5341ef7b4"
+    },
+    "B04": {
+      "allowed": [
+        "suite_runner.py"
+      ],
+      "brief": "61247f88099ec0eeb4b710ed72e822af0f003baefe5446e4cd06ad40443aab44",
+      "checks": {
+        "extra": 1,
+        "hidden": 7,
+        "public": 2
+      },
+      "enhanced": "c409276caa133b4675183b08b33c1e17813225118c79ff34b73ed3a202130b59",
+      "environment": "test-runner",
+      "family": "test-dispatch",
+      "grader": "320599fbc7cca9adda2ee43533b1b6086543e820e0ca6f4cbea55a927ad807f3",
+      "grading_tree": "5eb715a4256b2f417464fc9c127a837f6f70a5f6ec217376bc3e8a7bf41e1b84",
+      "input_files": {
+        "basic.json": "f9d8d6991c1e5954dd785001d3c2e2ed7410e167c99692ad2d5614c054151c8e",
+        "case_engine.py": "400fa0b723acf0a502cf1096cc6954df96143c868c3be89557833b4cf81cd3a1",
+        "check.py": "57b217267329be9848ca0a0217e29b58cf7be5d28786383e5f3bed5c399244be",
+        "collection_index.py": "1c6552ab5a823017c96376e0fa2b26155a1e4f10462a386e88ba026b45f5f4fd",
+        "suite_runner.py": "d69de7001782d882e56838f2b436d57ecf23a511666021afffa6cde147a04d5d",
+        "task.md": "61247f88099ec0eeb4b710ed72e822af0f003baefe5446e4cd06ad40443aab44"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "d2ed7ac2c852afd5519c6ade11727e67960ba9282a0cdf2a44a12b68c89b804a",
+        "boundary": "43a7a221b5dec992c0c38f49159f4b15ab4d6ce88958196e9488e9da5bfc8553",
+        "initial": "d69de7001782d882e56838f2b436d57ecf23a511666021afffa6cde147a04d5d",
+        "reference": "af3825289b9e8f57d147fec92603188e4c61c172722e61eba89b98584de4b393",
+        "regression": "a340560df97703ed8dfb70947f47fbc7a42760fe488b8c1349ceba523c69d661",
+        "wrong1": "7cce87ac4899ae709ef745c8355ddab6d682221823701d447c0b52691930cd90",
+        "wrong2": "a049f834a1171a6aef19f54c25ec17440e225199dcb2d9797aa38febe5577d49"
+      },
+      "source": "suite_runner.py",
+      "split": "B",
+      "trace_modules": [
+        "collection_index.py",
+        "case_engine.py"
+      ],
+      "visible": "5eb715a4256b2f417464fc9c127a837f6f70a5f6ec217376bc3e8a7bf41e1b84"
+    },
+    "B05": {
+      "allowed": [
+        "install.py"
+      ],
+      "brief": "931f1d91e7b11abc812bfa4dc5e265d7b0b336b48edb783a7bc4ddf5c44509fe",
+      "checks": {
+        "extra": 0,
+        "hidden": 5,
+        "public": 2
+      },
+      "enhanced": null,
+      "environment": "installer",
+      "family": "receipt",
+      "grader": "936d1ce05f4237785851621b102f1d893e708ed39f255d03895f43557cd5f159",
+      "grading_tree": "8bc0cc49667fa2bf4e38b66157e6c4273b4a02f5dd2fab9cc99caf7e858469af",
+      "input_files": {
+        "basic.json": "a138bf696184cc3ed2b77daf6cfdad8cdb5c3e03a959d25864977d0d53b8009a",
+        "check.py": "21115818d014ad2577de37141a86e52b1eb0e1707def71fc0168101b5ffd5afd",
+        "install.py": "8ac92d39592415c7143a0edb3740638c67d86253baef73042cb38c03d5f7a816",
+        "probes.py": "b89aa1d4004f0aee0211cd6d49177594cfa734e06a66dc40363f765eeb036e52",
+        "task.md": "931f1d91e7b11abc812bfa4dc5e265d7b0b336b48edb783a7bc4ddf5c44509fe"
+      },
+      "language": "Python",
+      "origin": "seeded",
+      "snapshots": {
+        "alternative": "573a9789c3d19f3eb8e766d610eabe1514f41a8397a6424f36583fd186c32a39",
+        "boundary": "4d651e9bf08480bb31b745589a4f14238cc31e3665748d3da1f94364f3509bc2",
+        "initial": "8ac92d39592415c7143a0edb3740638c67d86253baef73042cb38c03d5f7a816",
+        "reference": "788fee1d725452a0ea397fa63ada9a9b0ac1d2414af9291977c9bceaca0330a5",
+        "regression": "b025e6df638e70155fc5d91076ac6a1ba128d1a6c06235a100d69b6c6eb775ee",
+        "wrong1": "9644e2239d972d830d623aa72f4cb6f2a3b5bab983b6d60d48edc3595a08063b",
+        "wrong2": "7ff13e4302ca09e9a10233764e7480cdab67c4dcc33dfc38d90ebdfdadd1827a"
+      },
+      "source": "scripts/install.py",
+      "split": "B",
+      "trace_modules": [],
+      "visible": "834a155489c4b1b85cafb3d5f08c4cc8a74c77b3d3b45d57b0a46cdf595a314d"
+    },
+    "B06": {
+      "allowed": [
+        "index_snapshot.py"
+      ],
+      "brief": "f7a498892d8afac424a966eaea61a97744d7f5a7e774a8460526cf757d857f05",
+      "checks": {
+        "extra": 1,
+        "hidden": 5,
+        "public": 1
+      },
+      "enhanced": "a506e6885ce56daad500eeb6b1543cc7c6c9e2e0231195e917aa89edf5a416f6",
+      "environment": "sqlite-capture",
+      "family": "checkpoint",
+      "grader": "33d32c38d778fb0edd01d1de46574aa4cf71a4d933308cc294689915bbca9ae8",
+      "grading_tree": "9eee3c1391965092c54394cf3d07edb20030cda6002250e6153bc521381fe1f2",
+      "input_files": {
+        "basic.json": "22db43da9dfc1819cb4425b33f6a6bd798e765eb146919cdf6c3dada84a080e2",
+        "check.py": "f66fb0eae86a200afdc21867b0661f5aab959507af715e7397bb0b166310e32b",
+        "index_snapshot.py": "cfb76abec2b0a22c08a35917092b62d869d283d17286c9ee32e3897072df4f5b",
+        "probes.py": "7c20a443dfd64383262ac83d08e3f84779bf962392c07ebaad4075304717bf5b",
+        "task.md": "f7a498892d8afac424a966eaea61a97744d7f5a7e774a8460526cf757d857f05"
+      },
+      "language": "Python",
+      "origin": "seeded",
+      "snapshots": {
+        "alternative": "860acb59aa180977cdd81b17691d57237bd9b28b86a1105faf45fe63aac62447",
+        "boundary": "451a60336d847b765d5ab65b0fd9869ba8dff9c07064b4a6dcf24a8c81add5b9",
+        "initial": "cfb76abec2b0a22c08a35917092b62d869d283d17286c9ee32e3897072df4f5b",
+        "reference": "cd322b9d92400a46d2c8fd01727d8e678bf8c72c0829a3711d25b8adae1b720a",
+        "regression": "bcb4c0160d32bdbd16a1f0489505e9c59bb057036ccd8f1209ba5d3b1208b6f2",
+        "wrong1": "ee47b4de471bcaf783483d6fe404c76eaf1d7fcabbf0cc04d108e26e90b89252",
+        "wrong2": "31b15674cc43bcb09da059eb5d4647e7747ddb899dfbd354beffc1a34f7269a5"
+      },
+      "source": "eval/index_snapshot.py",
+      "split": "B",
+      "trace_modules": [],
+      "visible": "9eee3c1391965092c54394cf3d07edb20030cda6002250e6153bc521381fe1f2"
+    },
+    "D01": {
+      "allowed": [
+        "solution.py"
+      ],
+      "brief": "13c579de1c4a39f334935b38a32f0252f4cf9b7a2500a7387db44dc127d30591",
+      "checks": {
+        "extra": 0,
+        "hidden": 5,
+        "public": 1
+      },
+      "enhanced": null,
+      "environment": "development",
+      "family": "units",
+      "grader": "c88553ec38153c841f228d86d2bd6d79d82e666f63c3b94210fe9dcbc8e44854",
+      "grading_tree": "74812389fa94356e1d975aa495f1b91336ce97fbcc49fbdadc533c036160c51e",
+      "input_files": {
+        "basic.json": "2d83167686360fd9e2096d1ed0ca1b916f6c6e586dbf097624072aa8f3803a17",
+        "check.py": "202efe4821934eda5dc164a06520ed852a379a5fe0deb51ac5f063e33bc98f49",
+        "solution.py": "c4ea8ca933c01c594707977e8779510b25a3e6028c5a48a4f8742d47780aac4e",
+        "task.md": "13c579de1c4a39f334935b38a32f0252f4cf9b7a2500a7387db44dc127d30591"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "12dccfdcfddd942a0374065382f440242596d84d5d83870d0244bdc7da73a002",
+        "boundary": "cf5699635b5af3762c9c30fee386cc5c6cbd80b780422be15007408e63917045",
+        "initial": "c4ea8ca933c01c594707977e8779510b25a3e6028c5a48a4f8742d47780aac4e",
+        "reference": "948f5dab4be015e456ef13f18802c7c9ebf8192b2b6c774d0eeb1c4468b525d6",
+        "regression": "91f165ce196c73fab8ad34a3cf76482afc65e2ece4f523528a62aede6a64befd",
+        "wrong1": "6cc14f5a444a24000b59db4fdd59b74e3d7cb42f858e7f727f839087d7a503cb",
+        "wrong2": "1c8cd0f17960274257a7f86d56b41e6c71b72705c4d44ccac1f553a270b7bb08"
+      },
+      "source": "solution.py",
+      "split": "D",
+      "trace_modules": [],
+      "visible": "74812389fa94356e1d975aa495f1b91336ce97fbcc49fbdadc533c036160c51e"
+    },
+    "D02": {
+      "allowed": [
+        "solution.py"
+      ],
+      "brief": "e122c1884c84a1559427e266773a841cd86f6ea46d6363db442c2484ba610e77",
+      "checks": {
+        "extra": 0,
+        "hidden": 5,
+        "public": 1
+      },
+      "enhanced": null,
+      "environment": "development",
+      "family": "batch",
+      "grader": "df7b6475fae0be207e60c7484949de3a8d912760ccdb3aa20bb6eaff14243b7e",
+      "grading_tree": "c129a58e483ac9f1e1bac7a88b11722eb2780b446da7f43a34f5ccbeafede6fb",
+      "input_files": {
+        "basic.json": "0c8144aba0f5c68c68bcdf7c4162c683f2f842ccd6fd56f4c0515ede10f904a6",
+        "check.py": "202efe4821934eda5dc164a06520ed852a379a5fe0deb51ac5f063e33bc98f49",
+        "solution.py": "2f8ac4469a8a105953e707473c73bef20f3e43d2b775da638b297a6a3b3d3e06",
+        "task.md": "e122c1884c84a1559427e266773a841cd86f6ea46d6363db442c2484ba610e77"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "8e9eb75a96ab4600fc4da1b164c5fd6ab06b92666903672c4361c4a42cf4a218",
+        "boundary": "7a49d7ece1689a92e5d38a02b4dd79f15283c83a51d26d41623abf940f159a16",
+        "initial": "2f8ac4469a8a105953e707473c73bef20f3e43d2b775da638b297a6a3b3d3e06",
+        "reference": "1b9ede8911535499fc76e93f5ff24a79b5b02ad71aa09acbf851b12494437e03",
+        "regression": "da66fceebbd0cca690b7c58f2bc628fe2d198660c50d700e5d071502af170822",
+        "wrong1": "1845dfcebf53dedcb4648a2ba76481bde4776ef7b709348f9ab76e202e054018",
+        "wrong2": "d6d12c3a3d2acd22e6521dfb34cd587883918c2131e52199fded06a0158d70e1"
+      },
+      "source": "solution.py",
+      "split": "D",
+      "trace_modules": [],
+      "visible": "c129a58e483ac9f1e1bac7a88b11722eb2780b446da7f43a34f5ccbeafede6fb"
+    },
+    "D03": {
+      "allowed": [
+        "solution.py"
+      ],
+      "brief": "e0386626158787fb5d842a073ee5a6c8c1f808f0e33bd50a2db6f7c22a7bab6d",
+      "checks": {
+        "extra": 0,
+        "hidden": 4,
+        "public": 1
+      },
+      "enhanced": null,
+      "environment": "development",
+      "family": "adapter",
+      "grader": "95c0630667431894b871e46e3081315dcdaacacf5edc828c7bb5bc7d9e5bae9b",
+      "grading_tree": "05aa9b85fdccb54a1809a7b1fe267f6abab940fea793167385f3b015c4bba5ae",
+      "input_files": {
+        "basic.json": "f93b752b0ec4da789b4e529ec6930eceb6ab1a2f83ae393b3ab5467f6eb2bdb5",
+        "check.py": "202efe4821934eda5dc164a06520ed852a379a5fe0deb51ac5f063e33bc98f49",
+        "solution.py": "8c4ef5b944008e2d82a41c7e55c04f57168fa4cb0995f15d43c8976f962da797",
+        "task.md": "e0386626158787fb5d842a073ee5a6c8c1f808f0e33bd50a2db6f7c22a7bab6d"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "16e908389c9432c61e2e33e27b5d21a071e5ed216355ab4c24de6561528c4ac1",
+        "boundary": "a9aed95398a74e64e68dd40024bc0e30b17b33012113489b52da32fae5a204cb",
+        "initial": "8c4ef5b944008e2d82a41c7e55c04f57168fa4cb0995f15d43c8976f962da797",
+        "reference": "49484c893d3aa8d449f778cd9663c636a4b558b5a3e521f6fff384e84df738f9",
+        "regression": "92e4618db48aa401550ca31a9282ba30712923a8356ac114d0ff6f72f1ad8647",
+        "wrong1": "1be65d430ddc48277979c8bed3c7dfc02aa4ae0c6a43604d9c8c0d50f8be3a1a",
+        "wrong2": "2eddd319e581bd0e22ac2fc14f45d89bb274884eb5ac625ea3ece9be7eb746ec"
+      },
+      "source": "solution.py",
+      "split": "D",
+      "trace_modules": [],
+      "visible": "05aa9b85fdccb54a1809a7b1fe267f6abab940fea793167385f3b015c4bba5ae"
+    },
+    "D04": {
+      "allowed": [
+        "solution.py"
+      ],
+      "brief": "9a89c0b32f903994ebf9b4c6c9ac80e1eaf63d34d260264d7df36054f8fa8f43",
+      "checks": {
+        "extra": 0,
+        "hidden": 6,
+        "public": 1
+      },
+      "enhanced": null,
+      "environment": "development",
+      "family": "interruption",
+      "grader": "8d8a59a1beda322527cf9eb13e4f563a696a2ca31e7448dc21f8ad21fdc1dc93",
+      "grading_tree": "a522b392ad59b98731397001e4a661717b53fc92503f175b849c0c8634bcd904",
+      "input_files": {
+        "basic.json": "ceacde6040b5c130153aaa450ccd6cc55600e470be43b816351c3c6da6156b26",
+        "check.py": "202efe4821934eda5dc164a06520ed852a379a5fe0deb51ac5f063e33bc98f49",
+        "solution.py": "37e0e277ebe3cfd4901c248f9fdb0f5582f80e1b2de1a55e95e1e78fd8b57056",
+        "task.md": "9a89c0b32f903994ebf9b4c6c9ac80e1eaf63d34d260264d7df36054f8fa8f43"
+      },
+      "language": "Python",
+      "origin": "authored",
+      "snapshots": {
+        "alternative": "986ec342dd8392c4642f6356c5d335f1da85dc8a1da3c38a0e493ff4c538416d",
+        "boundary": "b949f649e49ba2b4a8ddd2c43571dd83caf4cc9d48d9e631c9b9b6406796a019",
+        "initial": "37e0e277ebe3cfd4901c248f9fdb0f5582f80e1b2de1a55e95e1e78fd8b57056",
+        "reference": "f342362e85e63697990172f51e171a010a9d31109d359bb9aa86e9becc8bcfc5",
+        "regression": "3857c229c4d45e78053de0031a9e5d4b441ad720812a667a79a7cc16e2f61acc",
+        "wrong1": "a291426f3098da7a7929228f639b35e01ce1ed79ab3635db6112418954ec4b08",
+        "wrong2": "fce6d4b357deb9df87c7b4bf5d4c4c11101cf81819de38b7e213985db84be334"
+      },
+      "source": "solution.py",
+      "split": "D",
+      "trace_modules": [],
+      "visible": "a522b392ad59b98731397001e4a661717b53fc92503f175b849c0c8634bcd904"
+    }
+  },
+  "verification": [
+    "A01",
+    "A03",
+    "A05",
+    "B02",
+    "B04",
+    "B06"
+  ],
+  "version": "0.3.2"
+}

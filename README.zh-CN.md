@@ -154,6 +154,14 @@ Claude Code 需要显式配置供应商模型池，不应根据别名推断模�
 
 ## 评估路由
 
+在仓库根目录用 Python 3.10 及以上版本运行[离线演示](eval/docs/routing-evaluation-v1/offline.md#three-minute-walkthrough)。通过 12 个预设任务，查看首次交付失败、父代理返工或费用归属争议如何影响路由比较。无需账号或私人日志。
+
+```sh
+python -B eval/routing_eval.py demo
+```
+
+打开命令输出目录中的 `report.html`。在命令末尾加上 `--incomplete`，可以查看哪些成本无法确定。演示使用虚构费用，仅随仓库源码提供。
+
 可选的[本地采集器](eval/README.md)读取 Codex 用量元数据，生成汇总和离线图表，不评估任务结果。Full 安装将其独立文件放在 `scripts/evaluation/` 下；它需要 Python 3.10 以上版本，不联网、不调用模型，也不读取 Claude Code 日志。
 
 用量只是证据的一部分。应比较相近任务的验收结果、失败尝试、父代理返工、延迟和完整完成成本。**模型调用占比是观测结果，不是优化目标。** 本项目未声称已有付费模型试验或本地节省实测结果。

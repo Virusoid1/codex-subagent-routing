@@ -19,7 +19,7 @@ The Codex personal model policy and direct-parent ceiling belong in `skills/code
 - **Context budget:** keep the skill entrypoint compact without weakening routing constraints. Put conditional detail in linked references and load only what the task needs.
 - **Install modes:** maintain the explicit allowlist in `scripts/install-manifest.json`. Minimal must be self-contained; full adds evaluation and customization resources without auto-activation. Never distribute reports, credentials, caches or test data. Keep user-owned policies and roles outside the installed package.
 
-This repository is the editable source. Contributors do not need access to maintainers' private `agent-config` snapshots or installed copies; maintainers handle downstream distribution separately.
+This repository is the editable source. Maintainers handle downstream distribution separately. Contributors do not need access to private distribution snapshots or installed copies.
 
 ## Evaluation and data
 
@@ -54,22 +54,22 @@ Install and run the offline Python, lint, type and Node checks:
 python -m pip install -r eval/requirements-dev.txt
 python -m pip install -r eval/requirements-tools.txt
 python -m pytest tests -q --cov=scripts --cov-report=term-missing --cov-fail-under=80
-python -m pytest eval/tests -q --ignore=eval/tests/test_usage_browser.py --cov=usage_data --cov=subagent_usage --cov=usage_html --cov=index_snapshot --cov-report=term-missing --cov-fail-under=80
+python -m pytest eval/tests -q --ignore=eval/tests/test_usage_browser.py --ignore=eval/tests/test_routing_browser.py --cov=usage_data --cov=subagent_usage --cov=usage_html --cov=index_snapshot --cov=outcomes --cov=benchmarks --cov=examples --cov=experiments --cov=routing_eval --cov=evidence --cov=rehearse --cov-report=term-missing --cov-fail-under=80
 python -m ruff check .
 python -m pyright
 node --test eval/tests/chart.test.cjs
 ```
 
-The two coverage gates stay separate: each suite fails below its own 80% threshold. Running `pytest` without a path collects both suites through `testpaths`; the optional browser module is skipped when Playwright is not installed. The PyPI `pyright` package downloads its own Node runtime on first use; the chart tests still need Node.js 24+.
+The two coverage gates stay separate: each suite fails below its own 80% threshold. The evaluation gate includes benchmark calibration, accounting and replay. Both browser modules are optional. Keep the source fixtures and generated reports outside the installation manifest. The PyPI `pyright` package downloads its own Node runtime on first use; the chart tests still need Node.js 24+.
 
 ### 3. Run browser checks when relevant
 
-The optional suite has four Chromium tests:
+Optional Chromium tests cover the usage chart and the [offline routing demo](eval/docs/routing-evaluation-v1/offline.md).
 
 ```sh
 python -m pip install -r eval/requirements-browser.txt
 python -m playwright install chromium
-python -m pytest eval/tests/test_usage_browser.py -q
+python -m pytest eval/tests/test_usage_browser.py eval/tests/test_routing_browser.py -q
 ```
 
 On Linux, Chromium may need system packages; use Playwright's `install --with-deps chromium` only where you are authorized to install them. Record the platform and checks actually run; local results do not establish coverage on other platforms.

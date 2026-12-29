@@ -6,11 +6,28 @@ This directory is the authoring source for evaluation tooling. A **full** skill 
 
 Commands below run from the source checkout. For a full installation, replace `eval/subagent_usage.py` with `<installed-skill>/scripts/evaluation/subagent_usage.py`, and write reports to a new local directory outside the installed skill. Run it with `python -B` so the installed skill directory keeps only its installed files and no bytecode caches. The installed [evaluation guide](../skills/codex-subagent-routing/references/evaluation.md#run-the-installed-collector) includes a standalone example. Neither installation mode runs the collector automatically.
 
+## Routing Evaluation
+
+Track the [v0.3 execution plan](docs/routing-evaluation-v1/v0.3.md) for grader, attribution and pilot readiness checks. See the [v0.3.2 population](docs/routing-evaluation-v1/task-set.md#frozen-selection-for-v032) and [frozen pilot](docs/routing-evaluation-v1/experiments.md#order-and-execution) before interpreting any task ID. The [v0.3.3 private rehearsal](docs/routing-evaluation-v1/evidence.md) imports invented evidence, regrades trusted scripts and checks attribution and sensitivity. The [v0.3.4 exercise](docs/routing-evaluation-v1/rehearsal.md) adds interruption recovery, budget stops and containment controls. OS isolation is unverified. P4 remains closed.
+
+Run the offline portfolio demo from this checkout with Python 3.10+.
+
+```sh
+python -B eval/routing_eval.py demo
+```
+
+Open `report.html` in the directory printed by the command. The five views compare scripted outcomes on 12 tasks, including repairs, rejected work and parent corrections. Use `demo --incomplete` to see an attribution conflict. Both examples use fictional units and run without an account, Codex home, Node.js or network access. These source-only tools leave the installed collector and routing policy unchanged.
+
+See the [three-minute walkthrough and audit guide](docs/routing-evaluation-v1/offline.md), [task catalog](docs/routing-evaluation-v1/task-set.md) and [stage checklist](docs/routing-evaluation-v1/README.md).
+
+**Benchmark exposure.** The source checkout includes reference repairs and grading inputs. A check described as hidden is withheld from the exported task bundle. Anyone with the full checkout can inspect it. Record prior exposure before interpreting results and keep the checkout outside the execution environment for any blind evaluation.
+
 ## Contents
 
 - [Quick start](#quick-start)
 - [Filter and export](#filter-and-export)
 - [Report layout and cleanup](docs/reports.md)
+- [Routing Evaluation v1 execution plan](docs/routing-evaluation-v1/README.md) (P0–P3 offline, P4–P6 pending)
 - [Privacy and sharing](#privacy-and-sharing)
 - [Interpret results](#interpret-results)
 - [Collection and coverage](#collection-and-coverage)
@@ -129,7 +146,7 @@ The analyzer does not infer HTTP retry counts, successful dispatch counts, accep
 
 ### Use reports to inform routing changes
 
-The generic skill's [evaluation workflow](../skills/codex-subagent-routing/references/evaluation.md) combines these reports with explicit task acceptance, rework and completion-cost records. Its [synthetic worked example](../skills/codex-subagent-routing/references/evaluation.md#synthetic-worked-example) demonstrates task links, a repair, worker reuse and unknown cost. Copy the [outcome record template](../skills/codex-subagent-routing/assets/task-outcome.example.json) into the run's `outcomes/` directory and replace its synthetic marker and unknown fields only with observed evidence. Keep these records in the ignored [report tree](docs/reports.md). This is an agent-guided workflow, not a new CLI command or an automatic policy writer.
+The generic skill's [evaluation workflow](../skills/codex-subagent-routing/references/evaluation.md) combines these reports with explicit task acceptance, rework and completion-cost records. Its [synthetic worked example](../skills/codex-subagent-routing/references/evaluation.md#synthetic-worked-example) demonstrates task links, a repair, worker reuse and unknown cost. Copy the [outcome record template](../skills/codex-subagent-routing/assets/task-outcome.example.json) into the run's `outcomes/` directory and replace its synthetic marker and unknown fields only with observed evidence. Keep these records in the ignored [report tree](docs/reports.md). The [offline audit](docs/routing-evaluation-v1/offline.md#audit-an-evidence-pair) can reconcile a prepared index against a detailed export. The reviewer supplies outcomes and ownership evidence. No policy changes are automatic.
 
 The collector currently reads Codex records only. Claude Code evidence can be reviewed using the same task-level methodology, but needs a separate source; this script does not ingest Claude logs. Use comparable tasks and preserve failed attempts and parent corrections when judging cost. Usage shares alone never justify promoting or demoting a model.
 
@@ -187,15 +204,9 @@ The formula is `(uncached_input * input_rate + cached_input * cached_rate + outp
 
 ## Development checks
 
-Tests use synthetic SQLite databases and rollout files, never your real Codex home:
+Tests use synthetic SQLite databases and rollout files. They do not require a real Codex home.
 
-Use Python 3.10+ and Node.js 24+ for the following development checks. Node.js is only needed for the chart tests, not for the evaluator. Installing test dependencies does not require a Codex account or model API key. Prefer a virtual environment; see [CONTRIBUTING.md](../CONTRIBUTING.md).
-
-```sh
-python -m pip install -r eval/requirements-dev.txt
-python -m pytest eval/tests -q --ignore=eval/tests/test_usage_browser.py --cov=usage_data --cov=subagent_usage --cov=usage_html --cov=index_snapshot --cov-report=term-missing --cov-fail-under=80
-node --test eval/tests/chart.test.cjs
-```
+Follow the [offline checks in CONTRIBUTING.md](../CONTRIBUTING.md#local-checks) for the current test commands and coverage targets. Use Python 3.10+ and Node.js 24+. Node.js runs the chart tests and the A04 benchmark probe. Neither collection nor the synthetic strategy demo requires Node.js.
 
 The suite covers parent/child separation, nested agents, cross-day boundaries, multi-day grouping, worker reuse, inherited/late/conflicting contexts, diagnostics before subtree filtering, deduplication, reused response identifiers, compaction, stale index hints, zero index timestamps, legacy formats, malformed and non-UTF-8 records, unreadable and truncated logs, unverified context ownership, privacy, prices, CSV/HTML escaping, the table format, per-format scope defaults, `--strict` exit codes and source/output protection. Closed and live WAL fixtures check that committed usage metadata is preserved and source file hashes and file sets remain unchanged. Capture tests cover concurrent commits, checkpoints, bounded failures and temporary-file cleanup. The Node tests use only built-in modules and check chart aggregation, shared scaling, effort grouping, token definitions, empty data and tiny segments.
 
@@ -204,7 +215,7 @@ Optional browser tests exercise the offline page, controls, actual SVG bar-heigh
 ```sh
 python -m pip install -r eval/requirements-browser.txt
 python -m playwright install chromium
-python -m pytest eval/tests/test_usage_browser.py -q
+python -m pytest eval/tests/test_usage_browser.py eval/tests/test_routing_browser.py -q
 ```
 
 The parser supports the metadata schema observed on 2026-09-29. Codex's internal log schema may evolve; update fixtures and parsing rules when new host evidence requires it. No paid model experiments are needed to run this evaluator.

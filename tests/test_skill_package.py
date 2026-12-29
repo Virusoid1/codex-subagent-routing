@@ -475,6 +475,7 @@ def test_public_markdown_local_links_resolve() -> None:
         ROOT / "AGENTS.md",
         ROOT / "eval" / "README.md",
         ROOT / "eval" / "docs" / "reports.md",
+        *sorted((ROOT / "eval" / "docs" / "routing-evaluation-v1").glob("*.md")),
         *sorted(PACKAGE.rglob("*.md")),
     ]
 

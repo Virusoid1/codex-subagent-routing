@@ -27,7 +27,7 @@ Use a trusted checkout or a repository/archive explicitly supplied by the user.
 - Review working-tree changes before including them.
 - Do not pipe remote content into a shell or run an arbitrary remote installer.
 
-No private maintainer repository or `agent-config` access is required.
+Installation requires no access to private maintainer repositories.
 
 The installer uses `scripts/install-manifest.json` as an explicit allowlist. It installs only listed files; do not replace this with a blind folder copy. The root READMEs and this guide are not part of the skill package. Evaluation tests, reports, private data, caches, and other unlisted files are never installed.
 

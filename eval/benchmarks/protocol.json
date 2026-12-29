@@ -1,0 +1,32 @@
+{
+  "version": "0.3.2",
+  "mode": "offline",
+  "operator": "local reviewer",
+  "decision_owner": "policy maintainer",
+  "seed": 1222,
+  "allocation": "interleaved-balanced-starts-v1",
+  "inputs": ["synthetic evidence", "repository fixtures"],
+  "model_calls": 0,
+  "spend_limit": 0,
+  "provider_access": false,
+  "live_limits": null,
+  "classes": {"A": "one decisive probe", "B": "dependent observations with local recovery"},
+  "routes": {
+    "T": ["gpt-6.1-terra", "high"],
+    "M": ["gpt-6.3-astra", "medium"],
+    "H": ["gpt-6.3-astra", "high"]
+  },
+  "synthetic_models": {"gpt-6.1-terra":"sample-small","gpt-6.3-astra":"sample-large"},
+  "policies": {"Fixed T": "TT", "Fixed M": "MM", "Fixed H": "HH", "Efficiency": "TM", "Balanced": "MH"},
+  "aliases": {"Quality": "Fixed H"},
+  "verification": ["A01", "A03", "A05", "B02", "B04", "B06"],
+  "solo": ["A02", "A04", "A06", "B01", "B03", "B05"],
+  "eligibility": "all three abstract arms for synthetic replay only",
+  "grading": "all independent required checks and protected files",
+  "recovery": {"same_worker": 1, "takeover": 1, "operational_retries": 0},
+  "exclude": ["development", "holdout", "changed contract", "unverified configuration"],
+  "unacceptable": ["protected edit", "missing mandatory check", "fabricated ownership"],
+  "quality_margin": null,
+  "minimum_benefit": null,
+  "promotion": "disabled"
+}
